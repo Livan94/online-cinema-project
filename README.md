@@ -7,3 +7,10 @@ Backend для онлайн-кінотеатру на FastAPI.
 
 ## Стек
 FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, Poetry, pytest.
+
+## Запуск
+```bash
+cp .env.example .env
+docker compose up --build
+```
+API: http://localhost:8000, Swagger: http://localhost:8000/docs
