@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.database import get_db
 
 app = FastAPI(title="Online Cinema API", version="0.1.0")
 
@@ -6,3 +10,9 @@ app = FastAPI(title="Online Cinema API", version="0.1.0")
 @app.get("/health", tags=["system"])
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/health/db", tags=["system"])
+async def health_check_db(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
+    await db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
