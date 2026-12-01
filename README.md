@@ -26,3 +26,12 @@ docker compose exec web alembic revision --autogenerate -m "message"
 docker compose exec web pytest --cov=src
 ```
 Emails in development are caught by Mailpit: http://localhost:8025
+
+## Authentication
+- Login returns a JWT pair. Send `Authorization: Bearer <access_token>`.
+- Roles: USER < MODERATOR < ADMIN (higher roles inherit lower permissions).
+
+Create the first admin:
+```bash
+docker compose exec web python -m src.scripts.create_admin admin@example.com
+```
