@@ -1,22 +1,28 @@
 # Online Cinema API
 
-Backend для онлайн-кінотеатру на FastAPI.
+Backend for an online cinema built with FastAPI.
 
-## Статус
-У розробці. Детальний опис, інструкція запуску та документація API будуть додані поступово.
+## Status
+In development. Detailed description, setup instructions, and API documentation will be added gradually.
 
-## Стек
+## Tech Stack
 FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, Poetry, pytest.
 
-## Запуск
+## Getting Started
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 API: http://localhost:8000, Swagger: http://localhost:8000/docs
 
-## Міграції
+## Migrations
 ```bash
 docker compose exec web alembic upgrade head
 docker compose exec web alembic revision --autogenerate -m "message"
 ```
+
+## Testing
+```bash
+docker compose exec web pytest --cov=src
+```
+Emails in development are caught by Mailpit: http://localhost:8025
