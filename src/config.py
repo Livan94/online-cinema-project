@@ -34,5 +34,8 @@ class Settings(BaseSettings):
             database=self.POSTGRES_DB,
         )
 
+    def redis_url(self, db: int = 0) -> str:
+        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{db}"
+
 
 settings = Settings()
