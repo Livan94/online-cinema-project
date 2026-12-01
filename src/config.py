@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 1025
     EMAIL_FROM: str = "no-reply@online-cinema.local"
 
+    SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_TTL_MINUTES: int = 15
+    REFRESH_TOKEN_TTL_DAYS: int = 7
+
     @property
     def database_url(self) -> URL:
         return URL.create(
