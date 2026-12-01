@@ -35,3 +35,9 @@ Create the first admin:
 ```bash
 docker compose exec web python -m src.scripts.create_admin admin@example.com
 ```
+
+## Background tasks
+Celery worker sends emails; celery-beat removes expired tokens every hour.
+```bash
+docker compose logs -f celery_worker celery_beat
+```
