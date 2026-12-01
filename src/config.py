@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     REDIS_HOST: str = "redis"
     REDIS_PORT: int = 6379
 
+    SMTP_HOST: str = "mailpit"
+    SMTP_PORT: int = 1025
+    EMAIL_FROM: str = "no-reply@online-cinema.local"
+
     @property
     def database_url(self) -> URL:
         return URL.create(
