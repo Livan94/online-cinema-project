@@ -7,7 +7,9 @@ from sqlalchemy.orm import selectinload
 from src.database import get_db
 from src.models import User, UserGroupEnum
 from src.security.jwt import InvalidTokenError, decode_token
-from src.services.email import EmailSender, send_email
+from src.services.email import EmailSender
+from src.tasks.email import queue_email
+
 
 bearer_scheme = HTTPBearer()
 
@@ -19,7 +21,7 @@ GROUP_RANK = {
 
 
 def get_email_sender() -> EmailSender:
-    return send_email
+    return queue_email
 
 
 async def get_current_user(

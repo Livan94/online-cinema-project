@@ -5,8 +5,7 @@ import aiosmtplib
 
 from src.config import settings
 
-EmailSender = Callable[[str, str, str], Awaitable[None]]
-
+EmailSender = Callable[[str, str, str], Awaitable[None] | None]
 
 async def send_email(to: str, subject: str, body: str) -> None:
     message = EmailMessage()
