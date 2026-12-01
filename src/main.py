@@ -3,8 +3,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
+from src.routers.accounts import router as accounts_router
 
 app = FastAPI(title="Online Cinema API", version="0.1.0")
+app.include_router(accounts_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["system"])
