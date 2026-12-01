@@ -1,0 +1,55 @@
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from src.database import get_db
+from src.models import User, UserGroupEnum
+from src.security.jwt import InvalidTokenError, decode_token
+from src.services.email import EmailSender
+from src.tasks.email import queue_email
+
+
+bearer_scheme = HTTPBearer()
+
+GROUP_RANK = {
+    UserGroupEnum.USER: 1,
+    UserGroupEnum.MODERATOR: 2,
+    UserGroupEnum.ADMIN: 3,
+}
+
+
+def get_email_sender() -> EmailSender:
+    return queue_email
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    unauthorized = HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        "Invalid or expired token",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        user_id = decode_token(credentials.credentials, "access")
+    except InvalidTokenError:
+        raise unauthorized
+
+    user = await db.scalar(
+        select(User).where(User.id == user_id).options(selectinload(User.group))
+    )
+    if user is None or not user.is_active:
+        raise unauthorized
+    return user
+
+
+def require_role(minimum: UserGroupEnum):
+    async def checker(user: User = Depends(get_current_user)) -> User:
+        if GROUP_RANK[user.group.name] < GROUP_RANK[minimum]:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        return user
+
+    return checker

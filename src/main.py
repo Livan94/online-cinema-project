@@ -1,0 +1,24 @@
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.database import get_db
+from src.routers.accounts import router as accounts_router
+from src.routers.admin import router as admin_router
+from src.routers.auth import router as auth_router
+
+app = FastAPI(title="Online Cinema API", version="0.1.0")
+app.include_router(accounts_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
+
+
+@app.get("/health", tags=["system"])
+async def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/health/db", tags=["system"])
+async def health_check_db(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
+    await db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
