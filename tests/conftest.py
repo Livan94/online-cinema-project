@@ -3,6 +3,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+from decimal import Decimal
 
 from src.config import settings
 from src.database import Base, get_db
@@ -12,6 +13,11 @@ from src.models import (
     UserGroup,
     UserGroupEnum,
     User,
+    Certification,
+    Director,
+    Genre,
+    Movie,
+    Star,
 )
 from src.security.passwords import hash_password
 
@@ -108,3 +114,41 @@ async def moderator_headers(create_user, auth_headers) -> dict[str, str]:
     await create_user("moderator@example.com", group=UserGroupEnum.MODERATOR)
     return await auth_headers("moderator@example.com")
 
+
+@pytest.fixture
+async def catalog(session_maker) -> dict[str, int]:
+    pg13, rated_r = Certification(name="PG-13"), Certification(name="R")
+    scifi, drama = Genre(name="Sci-Fi"), Genre(name="Drama")
+    nolan, tarantino = Director(name="Christopher Nolan"), Director(name="Quentin Tarantino")
+    dicaprio, pitt = Star(name="Leonardo DiCaprio"), Star(name="Brad Pitt")
+
+    movies = [
+        Movie(
+            name="Inception", year=2010, time=148, imdb=8.8, votes=2_500_000,
+            description="A thief who steals secrets through dreams.", price=Decimal("9.99"),
+            certification=pg13, genres=[scifi], directors=[nolan], stars=[dicaprio],
+        ),
+        Movie(
+            name="Interstellar", year=2014, time=169, imdb=8.7, votes=2_000_000,
+            description="Explorers travel through a wormhole in space.", price=Decimal("12.50"),
+            certification=pg13, genres=[scifi, drama], directors=[nolan], stars=[],
+        ),
+        Movie(
+            name="Pulp Fiction", year=1994, time=154, imdb=8.9, votes=2_100_000,
+            description="Intertwined crime stories in Los Angeles.", price=Decimal("7.00"),
+            certification=rated_r, genres=[drama], directors=[tarantino], stars=[pitt],
+        ),
+        Movie(
+            name="Once Upon a Time in Hollywood", year=2019, time=161, imdb=7.6, votes=800_000,
+            description="An actor and his stunt double in 1969.", price=Decimal("11.00"),
+            certification=rated_r, genres=[drama], directors=[tarantino], stars=[dicaprio, pitt],
+        ),
+    ]
+    async with session_maker() as session:
+        session.add_all(movies)
+        await session.commit()
+
+    return {
+        "scifi": scifi.id, "drama": drama.id, "nolan": nolan.id, "tarantino": tarantino.id,
+        "dicaprio": dicaprio.id, "pitt": pitt.id, "pg13": pg13.id, "r": rated_r.id,
+    }

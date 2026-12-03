@@ -3,7 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
 from src.models import Director, Genre, Movie, Star
-from src.schemas.catalog import MovieListParams, MovieSortField, SortOrder
+from src.models.movies import movie_genres
+from src.schemas.catalog import (
+    MovieListParams,
+    MovieSortField,
+    SortOrder,
+    GenreWithCount
+)
 
 SORT_COLUMNS = {
     MovieSortField.ID: Movie.id,
@@ -77,3 +83,15 @@ async def list_movies(db: AsyncSession, params: MovieListParams) -> tuple[list[M
     )
     movies = list((await db.scalars(statement)).all())
     return movies, total
+
+
+async def list_genres_with_counts(db: AsyncSession) -> list[GenreWithCount]:
+    statement = (
+        select(Genre.id, Genre.name, func.count(movie_genres.c.movie_id).label("movies_count"))
+        .select_from(Genre)
+        .outerjoin(movie_genres, movie_genres.c.genre_id == Genre.id)
+        .group_by(Genre.id, Genre.name)
+        .order_by(Genre.name)
+    )
+    rows = (await db.execute(statement)).all()
+    return [GenreWithCount.model_validate(row, from_attributes=True) for row in rows]

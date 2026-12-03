@@ -49,6 +49,7 @@ docker compose logs -f celery_worker celery_beat
 | POST / PATCH / DELETE | `/api/v1/movies[/{id}]` | moderator+ |
 | GET | `/api/v1/{genres,stars,directors,certifications}` | public |
 | POST / PUT / DELETE | `/api/v1/{genres,stars,directors,certifications}[/{id}]` | moderator+ |
+| GET | `/api/v1/genres/with-counts` | public (genres with movie counts) |
 
 
 ### Catalog query
