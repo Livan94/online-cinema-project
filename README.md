@@ -49,3 +49,14 @@ docker compose logs -f celery_worker celery_beat
 | POST / PATCH / DELETE | `/api/v1/movies[/{id}]` | moderator+ |
 | GET | `/api/v1/{genres,stars,directors,certifications}` | public |
 | POST / PUT / DELETE | `/api/v1/{genres,stars,directors,certifications}[/{id}]` | moderator+ |
+
+
+### Catalog query
+`GET /api/v1/movies` (public) supports:
+- `page`, `page_size` (max 100)
+- `q` (title, description, actor, director)
+- `year`, `year_from`, `year_to`, `imdb_min`, `imdb_max`, `price_min`, `price_max`
+- `genre_id`, `director_id`, `star_id`, `certification_id`
+- `sort_by` (`id|name|year|imdb|price|votes`), `order` (`asc|desc`)
+
+Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
