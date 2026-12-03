@@ -61,3 +61,13 @@ docker compose logs -f celery_worker celery_beat
 - `sort_by` (`id|name|year|imdb|price|votes`), `order` (`asc|desc`)
 
 Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
+
+
+### Reactions, ratings and comments
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/v1/movies/{id}/reaction`, `/rating` | public (adds `my_*` when authorized) |
+| PUT / DELETE | `/api/v1/movies/{id}/reaction` (`like`/`dislike`), `/rating` (1-10) | authenticated |
+| GET | `/api/v1/movies/{id}/comments` | public, paginated, replies nested |
+| POST | `/api/v1/movies/{id}/comments` (`parent_id` for a reply) | authenticated |
+| DELETE | `/api/v1/comments/{id}` | author or moderator+ |
