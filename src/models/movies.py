@@ -86,7 +86,7 @@ class Movie(Base):
     meta_score: Mapped[float | None] = mapped_column(Float)
     gross: Mapped[float | None] = mapped_column(Float)
     description: Mapped[str] = mapped_column(Text)
-    pprice: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
     certification_id: Mapped[int] = mapped_column(ForeignKey("certifications.id"))
 
     certification: Mapped[Certification] = relationship(
