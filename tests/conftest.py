@@ -45,7 +45,8 @@ async def session_maker(engine):
         await session.commit()
     yield maker
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE user_groups RESTART IDENTITY CASCADE"))
+        tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
+        await conn.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
@@ -100,3 +101,10 @@ def auth_headers(client):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _login
+
+
+@pytest.fixture
+async def moderator_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("moderator@example.com", group=UserGroupEnum.MODERATOR)
+    return await auth_headers("moderator@example.com")
+

@@ -41,3 +41,11 @@ Celery worker sends emails; celery-beat removes expired tokens every hour.
 ```bash
 docker compose logs -f celery_worker celery_beat
 ```
+
+## Movies API
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/v1/movies/{id}` | public |
+| POST / PATCH / DELETE | `/api/v1/movies[/{id}]` | moderator+ |
+| GET | `/api/v1/{genres,stars,directors,certifications}` | public |
+| POST / PUT / DELETE | `/api/v1/{genres,stars,directors,certifications}[/{id}]` | moderator+ |
