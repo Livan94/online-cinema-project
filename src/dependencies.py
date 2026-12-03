@@ -12,6 +12,7 @@ from src.tasks.email import queue_email
 
 
 bearer_scheme = HTTPBearer()
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 GROUP_RANK = {
     UserGroupEnum.USER: 1,
@@ -44,6 +45,15 @@ async def get_current_user(
     if user is None or not user.is_active:
         raise unauthorized
     return user
+
+
+async def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if credentials is None:
+        return None
+    return await get_current_user(credentials, db)
 
 
 def require_role(minimum: UserGroupEnum):
