@@ -8,12 +8,18 @@ from src.models.accounts import (
     UserGroupEnum,
     UserProfile,
 )
+from src.models.movies import Certification, Director, Genre, Movie, Star
 
 __all__ = [
     "ActivationToken",
+    "Certification",
+    "Director",
     "GenderEnum",
+    "Genre",
+    "Movie",
     "PasswordResetToken",
     "RefreshToken",
+    "Star",
     "User",
     "UserGroup",
     "UserGroupEnum",
