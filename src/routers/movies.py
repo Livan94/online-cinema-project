@@ -1,10 +1,15 @@
-from fastapi import APIRouter, Depends, Response, status
+import math
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
 from src.dependencies import require_role
 from src.models import Movie, UserGroupEnum
+from src.schemas.catalog import MovieListParams, MovieListResponse
 from src.schemas.movies import MovieCreate, MovieResponse, MovieUpdate
+from src.services import catalog as catalog_service
 from src.services import movies as movie_service
 
 router = APIRouter(prefix="/movies", tags=["movies"])
@@ -26,6 +31,34 @@ async def create_movie(data: MovieCreate, db: AsyncSession = Depends(get_db)) ->
     """Creates a movie and links it to existing certification, genres,
     directors and stars by their ids. `price` is a decimal with 2 places."""
     return await movie_service.create_movie(db, data)
+
+
+@router.get(
+    "",
+    response_model=MovieListResponse,
+    summary="Browse the movie catalog",
+)
+async def list_movies(
+    params: Annotated[MovieListParams, Query()],
+    db: AsyncSession = Depends(get_db),
+) -> MovieListResponse:
+    """Public paginated catalog.
+
+    - **Pagination:** `page` (from 1), `page_size` (1-100, default 20).
+    - **Filters:** `year`, `year_from`/`year_to`, `imdb_min`/`imdb_max`,
+      `price_min`/`price_max`, `genre_id`, `director_id`, `star_id`, `certification_id`.
+    - **Search:** `q` matches title, description, actor and director names (case-insensitive).
+    - **Sorting:** `sort_by` = id, name, year, imdb, price, votes (popularity);
+      `order` = asc or desc.
+    """
+    movies, total = await catalog_service.list_movies(db, params)
+    return MovieListResponse(
+        items=movies,
+        total=total,
+        page=params.page,
+        page_size=params.page_size,
+        pages=math.ceil(total / params.page_size),
+    )
 
 
 @router.get(
