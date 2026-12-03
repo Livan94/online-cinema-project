@@ -79,3 +79,11 @@ class MovieListResponse(BaseModel):
     page: int
     page_size: int
     pages: int
+
+
+class GenreWithCount(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    movies_count: int
