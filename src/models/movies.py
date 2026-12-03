@@ -79,14 +79,14 @@ class Movie(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     uuid: Mapped[UUID] = mapped_column(Uuid, default=uuid4, unique=True)
     name: Mapped[str] = mapped_column(String(255))
-    year: Mapped[int]
+    year: Mapped[int] = mapped_column(index=True)
     time: Mapped[int]
-    imdb: Mapped[float] = mapped_column(Float)
-    votes: Mapped[int]
+    imdb: Mapped[float] = mapped_column(Float, index=True)
+    votes: Mapped[int] = mapped_column(index=True)
     meta_score: Mapped[float | None] = mapped_column(Float)
     gross: Mapped[float | None] = mapped_column(Float)
     description: Mapped[str] = mapped_column(Text)
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
     certification_id: Mapped[int] = mapped_column(ForeignKey("certifications.id"))
 
     certification: Mapped[Certification] = relationship(
