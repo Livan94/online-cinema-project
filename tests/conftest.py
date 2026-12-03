@@ -152,3 +152,15 @@ async def catalog(session_maker) -> dict[str, int]:
         "scifi": scifi.id, "drama": drama.id, "nolan": nolan.id, "tarantino": tarantino.id,
         "dicaprio": dicaprio.id, "pitt": pitt.id, "pg13": pg13.id, "r": rated_r.id,
     }
+
+
+@pytest.fixture
+async def user_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("user@example.com")
+    return await auth_headers("user@example.com")
+
+
+@pytest.fixture
+async def other_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("other@example.com")
+    return await auth_headers("other@example.com")
