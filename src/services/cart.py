@@ -11,6 +11,7 @@ from src.schemas.cart import CartItemResponse, CartResponse
 from src.schemas.movies import NamedResponse
 from src.services.db_utils import commit_or_conflict
 from src.services.interactions import ensure_movie_exists
+from src.services.orders import has_purchased
 
 
 def _cart_id_of(user_id: int):
@@ -47,6 +48,8 @@ async def get_cart(db: AsyncSession, user_id: int) -> CartResponse:
 
 async def add_item(db: AsyncSession, user_id: int, movie_id: int) -> None:
     await ensure_movie_exists(db, movie_id)
+    if await has_purchased(db, user_id, movie_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "You have already purchased this movie")
     await db.execute(
         pg_insert(Cart).values(user_id=user_id).on_conflict_do_nothing(index_elements=["user_id"])
     )
