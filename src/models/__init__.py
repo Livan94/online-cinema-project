@@ -8,14 +8,41 @@ from src.models.accounts import (
     UserGroupEnum,
     UserProfile,
 )
+from src.models.movies import (
+    Certification,
+    Director,
+    Genre,
+    Movie,
+    Star
+)
+from src.models.interactions import (
+    Comment,
+    MovieRating,
+    MovieReaction,
+    Favorite,
+    CommentLike,
+)
+from src.models.notifications import Notification, NotificationType
 
 __all__ = [
     "ActivationToken",
+    "Certification",
+    "Director",
     "GenderEnum",
+    "Genre",
+    "Movie",
     "PasswordResetToken",
     "RefreshToken",
+    "Star",
     "User",
     "UserGroup",
     "UserGroupEnum",
     "UserProfile",
+    "Comment",
+    "MovieRating",
+    "MovieReaction",
+    "Favorite",
+    "CommentLike",
+    "Notification",
+    "NotificationType",
 ]

@@ -3,6 +3,9 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+from decimal import Decimal
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 
 from src.config import settings
 from src.database import Base, get_db
@@ -12,8 +15,15 @@ from src.models import (
     UserGroup,
     UserGroupEnum,
     User,
+    Certification,
+    Director,
+    Genre,
+    Movie,
+    Star,
 )
 from src.security.passwords import hash_password
+from src.security import passwords
+
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
 
@@ -45,7 +55,8 @@ async def session_maker(engine):
         await session.commit()
     yield maker
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE user_groups RESTART IDENTITY CASCADE"))
+        tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
+        await conn.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
@@ -100,3 +111,90 @@ def auth_headers(client):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _login
+
+
+@pytest.fixture
+async def moderator_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("moderator@example.com", group=UserGroupEnum.MODERATOR)
+    return await auth_headers("moderator@example.com")
+
+
+@pytest.fixture
+async def catalog(session_maker) -> dict[str, int]:
+    pg13, rated_r = Certification(name="PG-13"), Certification(name="R")
+    scifi, drama = Genre(name="Sci-Fi"), Genre(name="Drama")
+    nolan, tarantino = Director(name="Christopher Nolan"), Director(name="Quentin Tarantino")
+    dicaprio, pitt = Star(name="Leonardo DiCaprio"), Star(name="Brad Pitt")
+
+    movies = [
+        Movie(
+            name="Inception", year=2010, time=148, imdb=8.8, votes=2_500_000,
+            description="A thief who steals secrets through dreams.", price=Decimal("9.99"),
+            certification=pg13, genres=[scifi], directors=[nolan], stars=[dicaprio],
+        ),
+        Movie(
+            name="Interstellar", year=2014, time=169, imdb=8.7, votes=2_000_000,
+            description="Explorers travel through a wormhole in space.", price=Decimal("12.50"),
+            certification=pg13, genres=[scifi, drama], directors=[nolan], stars=[],
+        ),
+        Movie(
+            name="Pulp Fiction", year=1994, time=154, imdb=8.9, votes=2_100_000,
+            description="Intertwined crime stories in Los Angeles.", price=Decimal("7.00"),
+            certification=rated_r, genres=[drama], directors=[tarantino], stars=[pitt],
+        ),
+        Movie(
+            name="Once Upon a Time in Hollywood", year=2019, time=161, imdb=7.6, votes=800_000,
+            description="An actor and his stunt double in 1969.", price=Decimal("11.00"),
+            certification=rated_r, genres=[drama], directors=[tarantino], stars=[dicaprio, pitt],
+        ),
+    ]
+    async with session_maker() as session:
+        session.add_all(movies)
+        await session.commit()
+
+    return {
+        "scifi": scifi.id, "drama": drama.id, "nolan": nolan.id, "tarantino": tarantino.id,
+        "dicaprio": dicaprio.id, "pitt": pitt.id, "pg13": pg13.id, "r": rated_r.id,
+    }
+
+
+@pytest.fixture
+async def user_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("user@example.com")
+    return await auth_headers("user@example.com")
+
+
+@pytest.fixture
+async def other_headers(create_user, auth_headers) -> dict[str, str]:
+    await create_user("other@example.com")
+    return await auth_headers("other@example.com")
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    monkeypatch.setattr(
+        passwords,
+        "_password_hash",
+        PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),)),
+    )
+
+
+@pytest.fixture
+async def movie_ids(client, catalog) -> dict[str, int]:
+    response = await client.get("/api/v1/movies", params={"page_size": 100})
+    return {movie["name"]: movie["id"] for movie in response.json()["items"]}
+
+
+@pytest.fixture
+def write_comment(client):
+    async def _write(headers, movie_id, text="Nice!", parent_id=None) -> dict:
+        payload = {"text": text}
+        if parent_id is not None:
+            payload["parent_id"] = parent_id
+        response = await client.post(
+            f"/api/v1/movies/{movie_id}/comments", json=payload, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _write

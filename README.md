@@ -41,3 +41,52 @@ Celery worker sends emails; celery-beat removes expired tokens every hour.
 ```bash
 docker compose logs -f celery_worker celery_beat
 ```
+
+## Movies API
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/v1/movies/{id}` | public |
+| POST / PATCH / DELETE | `/api/v1/movies[/{id}]` | moderator+ |
+| GET | `/api/v1/{genres,stars,directors,certifications}` | public |
+| POST / PUT / DELETE | `/api/v1/{genres,stars,directors,certifications}[/{id}]` | moderator+ |
+| GET | `/api/v1/genres/with-counts` | public (genres with movie counts) |
+
+
+### Catalog query
+`GET /api/v1/movies` (public) supports:
+- `page`, `page_size` (max 100)
+- `q` (title, description, actor, director)
+- `year`, `year_from`, `year_to`, `imdb_min`, `imdb_max`, `price_min`, `price_max`
+- `genre_id`, `director_id`, `star_id`, `certification_id`
+- `sort_by` (`id|name|year|imdb|price|votes`), `order` (`asc|desc`)
+
+Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
+
+
+### Reactions, ratings and comments
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/v1/movies/{id}/reaction`, `/rating` | public (adds `my_*` when authorized) |
+| PUT / DELETE | `/api/v1/movies/{id}/reaction` (`like`/`dislike`), `/rating` (1-10) | authenticated |
+| GET | `/api/v1/movies/{id}/comments` | public, paginated, replies nested |
+| POST | `/api/v1/movies/{id}/comments` (`parent_id` for a reply) | authenticated |
+| DELETE | `/api/v1/comments/{id}` | author or moderator+ |
+
+
+### Favorites (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/favorites` | My favorites; same pagination, filters, search and sorting as `GET /movies` |
+| PUT | `/api/v1/favorites/{movie_id}` | Add a movie (idempotent) |
+| DELETE | `/api/v1/favorites/{movie_id}` | Remove a movie (idempotent) |
+
+
+### Comment likes and notifications (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| PUT / DELETE | `/api/v1/comments/{id}/like` | Like / unlike a comment (idempotent) |
+| GET | `/api/v1/notifications` | My notifications (`reply`, `comment_like`); `unread_only`, pagination |
+| POST | `/api/v1/notifications/{id}/read` | Mark one as read |
+| POST | `/api/v1/notifications/read-all` | Mark all as read |
+
+Replies also trigger an email to the parent comment author. Comment lists include `likes_count` and `liked_by_me`.

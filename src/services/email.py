@@ -33,3 +33,12 @@ def build_password_reset_email(token: str) -> tuple[str, str]:
         "If you did not request this, ignore this email."
     )
     return subject, body
+
+
+def build_reply_email(movie_name: str, reply_text: str, movie_id: int) -> tuple[str, str]:
+    subject = f'New reply to your comment on "{movie_name}"'
+    body = (
+        f'Someone replied to your comment on "{movie_name}":\n\n{reply_text}\n\n'
+        f"See the thread: GET /api/v1/movies/{movie_id}/comments"
+    )
+    return subject, body
