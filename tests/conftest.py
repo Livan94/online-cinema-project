@@ -177,3 +177,24 @@ def fast_password_hashing(monkeypatch):
         "_password_hash",
         PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),)),
     )
+
+
+@pytest.fixture
+async def movie_ids(client, catalog) -> dict[str, int]:
+    response = await client.get("/api/v1/movies", params={"page_size": 100})
+    return {movie["name"]: movie["id"] for movie in response.json()["items"]}
+
+
+@pytest.fixture
+def write_comment(client):
+    async def _write(headers, movie_id, text="Nice!", parent_id=None) -> dict:
+        payload = {"text": text}
+        if parent_id is not None:
+            payload["parent_id"] = parent_id
+        response = await client.post(
+            f"/api/v1/movies/{movie_id}/comments", json=payload, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _write
