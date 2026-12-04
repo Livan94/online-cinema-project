@@ -23,6 +23,7 @@ from src.models.interactions import (
     CommentLike,
 )
 from src.models.notifications import Notification, NotificationType
+from src.models.cart import Cart, CartItem
 
 __all__ = [
     "ActivationToken",
@@ -45,4 +46,6 @@ __all__ = [
     "CommentLike",
     "Notification",
     "NotificationType",
+    "Cart",
+    "CartItem",
 ]

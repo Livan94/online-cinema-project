@@ -18,6 +18,8 @@ from src.routers.comments import router as comments_router
 from src.routers.interactions import router as interactions_router
 from src.routers.favorites import router as favorites_router
 from src.routers.notifications import router as notifications_router
+from src.routers.admin_cart import router as admin_cart_router
+from src.routers.cart import router as cart_router
 
 
 app = FastAPI(title="Online Cinema API", version="0.1.0")
@@ -34,6 +36,8 @@ app.include_router(interactions_router, prefix="/api/v1")
 app.include_router(comments_router, prefix="/api/v1")
 app.include_router(favorites_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(cart_router, prefix="/api/v1")
+app.include_router(admin_cart_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["system"])

@@ -90,3 +90,15 @@ Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
 | POST | `/api/v1/notifications/read-all` | Mark all as read |
 
 Replies also trigger an email to the parent comment author. Comment lists include `likes_count` and `liked_by_me`.
+
+
+### Cart (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/cart` | My cart with title, price, genres, year and total |
+| POST | `/api/v1/cart/items` | Add a movie (`{"movie_id": 1}`); 409 if already in the cart |
+| DELETE | `/api/v1/cart/items/{movie_id}` | Remove a movie |
+| DELETE | `/api/v1/cart` | Clear the cart |
+| GET | `/api/v1/admin/carts/{user_id}` | View a user's cart (moderator+) |
+
+`DELETE /api/v1/movies/{id}` returns 409 when the movie is in carts; use `?force=true` to delete anyway.
