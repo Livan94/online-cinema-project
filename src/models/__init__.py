@@ -19,8 +19,10 @@ from src.models.interactions import (
     Comment,
     MovieRating,
     MovieReaction,
-    Favorite
+    Favorite,
+    CommentLike,
 )
+from src.models.notifications import Notification, NotificationType
 
 __all__ = [
     "ActivationToken",
@@ -40,4 +42,7 @@ __all__ = [
     "MovieRating",
     "MovieReaction",
     "Favorite",
+    "CommentLike",
+    "Notification",
+    "NotificationType",
 ]

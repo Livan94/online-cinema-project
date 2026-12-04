@@ -50,6 +50,8 @@ class CommentResponse(BaseModel):
     text: str
     created_at: datetime
     replies: list["CommentResponse"] = []
+    likes_count: int = 0
+    liked_by_me: bool = False
 
 
 class CommentListParams(BaseModel):
@@ -65,3 +67,8 @@ class CommentListResponse(BaseModel):
     page: int
     page_size: int
     pages: int
+
+
+class CommentLikeSummary(BaseModel):
+    likes_count: int
+    liked_by_me: bool

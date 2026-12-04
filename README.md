@@ -79,3 +79,14 @@ Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
 | GET | `/api/v1/favorites` | My favorites; same pagination, filters, search and sorting as `GET /movies` |
 | PUT | `/api/v1/favorites/{movie_id}` | Add a movie (idempotent) |
 | DELETE | `/api/v1/favorites/{movie_id}` | Remove a movie (idempotent) |
+
+
+### Comment likes and notifications (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| PUT / DELETE | `/api/v1/comments/{id}/like` | Like / unlike a comment (idempotent) |
+| GET | `/api/v1/notifications` | My notifications (`reply`, `comment_like`); `unread_only`, pagination |
+| POST | `/api/v1/notifications/{id}/read` | Mark one as read |
+| POST | `/api/v1/notifications/read-all` | Mark all as read |
+
+Replies also trigger an email to the parent comment author. Comment lists include `likes_count` and `liked_by_me`.

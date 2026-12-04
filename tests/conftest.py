@@ -4,6 +4,8 @@ from sqlalchemy import text, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 from decimal import Decimal
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 
 from src.config import settings
 from src.database import Base, get_db
@@ -20,6 +22,8 @@ from src.models import (
     Star,
 )
 from src.security.passwords import hash_password
+from src.security import passwords
+
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
 
@@ -164,3 +168,33 @@ async def user_headers(create_user, auth_headers) -> dict[str, str]:
 async def other_headers(create_user, auth_headers) -> dict[str, str]:
     await create_user("other@example.com")
     return await auth_headers("other@example.com")
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    monkeypatch.setattr(
+        passwords,
+        "_password_hash",
+        PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),)),
+    )
+
+
+@pytest.fixture
+async def movie_ids(client, catalog) -> dict[str, int]:
+    response = await client.get("/api/v1/movies", params={"page_size": 100})
+    return {movie["name"]: movie["id"] for movie in response.json()["items"]}
+
+
+@pytest.fixture
+def write_comment(client):
+    async def _write(headers, movie_id, text="Nice!", parent_id=None) -> dict:
+        payload = {"text": text}
+        if parent_id is not None:
+            payload["parent_id"] = parent_id
+        response = await client.post(
+            f"/api/v1/movies/{movie_id}/comments", json=payload, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _write

@@ -1,19 +1,27 @@
 import math
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
-from src.dependencies import get_current_user
+from src.dependencies import (
+    EmailSender,
+    get_current_user,
+    get_email_sender,
+    get_optional_user,
+)
 from src.models import Comment, User
 from src.schemas.interactions import (
     CommentCreate,
+    CommentLikeSummary,
     CommentListParams,
     CommentListResponse,
     CommentResponse,
 )
+from src.services import comment_likes as likes_service
 from src.services import comments as service
+from src.services.email import build_reply_email
 
 router = APIRouter(tags=["comments"])
 
@@ -26,11 +34,12 @@ router = APIRouter(tags=["comments"])
 async def list_comments(
     movie_id: int,
     params: Annotated[CommentListParams, Query()],
+    user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> CommentListResponse:
-    """Public. Top-level comments, newest first, paginated. Each comment contains
-    its `replies` (oldest first)."""
-    items, total = await service.list_comments(db, movie_id, params.page, params.page_size)
+    """Public. Top-level comments, newest first, paginated. Each comment contains its
+    `replies` (oldest first), `likes_count` and, for authorized callers, `liked_by_me`."""
+    items, total = await service.list_comments(db, movie_id, params.page, params.page_size, user)
     return CommentListResponse(
         items=items,
         total=total,
@@ -53,11 +62,49 @@ async def list_comments(
 async def create_comment(
     movie_id: int,
     data: CommentCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    send_email: EmailSender = Depends(get_email_sender),
 ) -> Comment:
-    """Creates a comment. To reply, pass `parent_id` of a top-level comment of the same movie."""
-    return await service.create_comment(db, movie_id, user, data)
+    """Creates a comment. To reply, pass `parent_id` of a top-level comment of the same
+    movie. The author of the parent comment gets a notification and an email."""
+    created = await service.create_comment(db, movie_id, user, data)
+    if created.notified_user is not None:
+        subject, body = build_reply_email(created.movie_name, created.comment.text, movie_id)
+        background_tasks.add_task(send_email, created.notified_user.email, subject, body)
+    return created.comment
+
+
+@router.put(
+    "/comments/{comment_id}/like",
+    response_model=CommentLikeSummary,
+    summary="Like a comment",
+    responses={404: {"description": "Comment not found"}},
+)
+async def like_comment(
+    comment_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CommentLikeSummary:
+    """Idempotent. The comment author gets one notification per liking user."""
+    await likes_service.like_comment(db, user, comment_id)
+    return await likes_service.get_like_summary(db, user, comment_id)
+
+
+@router.delete(
+    "/comments/{comment_id}/like",
+    response_model=CommentLikeSummary,
+    summary="Remove my like from a comment",
+    responses={404: {"description": "Comment not found"}},
+)
+async def unlike_comment(
+    comment_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CommentLikeSummary:
+    await likes_service.unlike_comment(db, user, comment_id)
+    return await likes_service.get_like_summary(db, user, comment_id)
 
 
 @router.delete(
