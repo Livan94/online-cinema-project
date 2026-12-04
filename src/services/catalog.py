@@ -1,3 +1,6 @@
+import math
+from collections.abc import Sequence
+
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
@@ -5,10 +8,11 @@ from sqlalchemy.orm import lazyload
 from src.models import Director, Genre, Movie, Star
 from src.models.movies import movie_genres
 from src.schemas.catalog import (
+    GenreWithCount,
     MovieListParams,
+    MovieListResponse,
     MovieSortField,
     SortOrder,
-    GenreWithCount
 )
 
 SORT_COLUMNS = {
@@ -65,8 +69,12 @@ def build_conditions(params: MovieListParams) -> list[ColumnElement[bool]]:
     return conditions
 
 
-async def list_movies(db: AsyncSession, params: MovieListParams) -> tuple[list[Movie], int]:
-    conditions = build_conditions(params)
+async def list_movies(
+    db: AsyncSession,
+    params: MovieListParams,
+    extra_conditions: Sequence[ColumnElement[bool]] = (),
+) -> tuple[list[Movie], int]:
+    conditions = [*build_conditions(params), *extra_conditions]
 
     total = await db.scalar(select(func.count()).select_from(Movie).where(*conditions)) or 0
 
@@ -83,6 +91,18 @@ async def list_movies(db: AsyncSession, params: MovieListParams) -> tuple[list[M
     )
     movies = list((await db.scalars(statement)).all())
     return movies, total
+
+
+def build_list_response(
+    movies: list[Movie], total: int, params: MovieListParams
+) -> MovieListResponse:
+    return MovieListResponse(
+        items=movies,
+        total=total,
+        page=params.page,
+        page_size=params.page_size,
+        pages=math.ceil(total / params.page_size),
+    )
 
 
 async def list_genres_with_counts(db: AsyncSession) -> list[GenreWithCount]:

@@ -18,7 +18,8 @@ from src.models.movies import (
 from src.models.interactions import (
     Comment,
     MovieRating,
-    MovieReaction
+    MovieReaction,
+    Favorite
 )
 
 __all__ = [
@@ -38,4 +39,5 @@ __all__ = [
     "Comment",
     "MovieRating",
     "MovieReaction",
+    "Favorite",
 ]

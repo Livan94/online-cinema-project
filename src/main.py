@@ -16,6 +16,8 @@ from src.routers.reference import (
 from src.routers.genres import router as genres_counts_router
 from src.routers.comments import router as comments_router
 from src.routers.interactions import router as interactions_router
+from src.routers.favorites import router as favorites_router
+
 
 app = FastAPI(title="Online Cinema API", version="0.1.0")
 app.include_router(accounts_router, prefix="/api/v1")
@@ -29,6 +31,7 @@ app.include_router(certifications_router, prefix="/api/v1")
 app.include_router(genres_counts_router, prefix="/api/v1")
 app.include_router(interactions_router, prefix="/api/v1")
 app.include_router(comments_router, prefix="/api/v1")
+app.include_router(favorites_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["system"])

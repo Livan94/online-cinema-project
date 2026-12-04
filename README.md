@@ -71,3 +71,11 @@ Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
 | GET | `/api/v1/movies/{id}/comments` | public, paginated, replies nested |
 | POST | `/api/v1/movies/{id}/comments` (`parent_id` for a reply) | authenticated |
 | DELETE | `/api/v1/comments/{id}` | author or moderator+ |
+
+
+### Favorites (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/favorites` | My favorites; same pagination, filters, search and sorting as `GET /movies` |
+| PUT | `/api/v1/favorites/{movie_id}` | Add a movie (idempotent) |
+| DELETE | `/api/v1/favorites/{movie_id}` | Remove a movie (idempotent) |
