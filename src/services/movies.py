@@ -1,8 +1,15 @@
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models import Certification, Director, Genre, Movie, Star
+from src.models import (
+    Certification,
+    Director,
+    Genre,
+    Movie,
+    Star,
+    CartItem
+)
 from src.schemas.movies import MovieCreate, MovieUpdate
 from src.services.db_utils import commit_or_conflict
 
@@ -68,6 +75,16 @@ async def update_movie(db: AsyncSession, movie: Movie, data: MovieUpdate) -> Mov
     return movie
 
 
-async def delete_movie(db: AsyncSession, movie: Movie) -> None:
+async def delete_movie(db: AsyncSession, movie: Movie, force: bool = False) -> None:
+    if not force:
+        carts_count = await db.scalar(
+            select(func.count()).select_from(CartItem).where(CartItem.movie_id == movie.id)
+        )
+        if carts_count:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Movie is in {carts_count} user cart(s). "
+                "Repeat the request with force=true to delete it anyway",
+            )
     await db.delete(movie)
     await db.commit()
