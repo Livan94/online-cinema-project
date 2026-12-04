@@ -1,4 +1,3 @@
-import math
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -52,13 +51,7 @@ async def list_movies(
       `order` = asc or desc.
     """
     movies, total = await catalog_service.list_movies(db, params)
-    return MovieListResponse(
-        items=movies,
-        total=total,
-        page=params.page,
-        page_size=params.page_size,
-        pages=math.ceil(total / params.page_size),
-    )
+    return catalog_service.build_list_response(movies, total, params)
 
 
 @router.get(
