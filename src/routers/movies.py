@@ -89,7 +89,7 @@ async def update_movie(
     summary="Delete a movie (moderator)",
     responses={
         404: {"description": "Movie not found"},
-        409: {"description": "Movie is in user carts; repeat with force=true"},
+        409: {"description": "Movie is purchased, or in user carts (repeat with force=true)"},
     },
 )
 async def delete_movie(
