@@ -11,10 +11,11 @@ from src.schemas.orders import (
     OrderListParams,
     OrderListResponse,
     OrderResponse,
+    PaymentSessionResponse,
 )
-from src.schemas.orders import PaymentSessionResponse
 from src.services import checkout
 from src.services import orders as service
+from src.services import payments as payments_service
 from src.services.payment_gateway import PaymentGateway, PaymentGatewayError
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -128,3 +129,26 @@ async def pay_order(
         total_amount=prepared.order.total_amount,
         price_changed=prepared.price_changed,
     )
+
+
+@router.post(
+    "/{order_id}/refund",
+    response_model=OrderResponse,
+    summary="Refund a paid order",
+    responses={
+        404: {"description": "Order not found"},
+        409: {"description": "Order is not paid or has no refundable payment"},
+        502: {"description": "Payment provider error"},
+        503: {"description": "Payments are not configured"},
+    },
+)
+async def refund_order(
+    order_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    gateway: PaymentGateway = Depends(get_payment_gateway),
+) -> OrderResponse:
+    """Full Stripe refund; cancels the order, marks payment `refunded`, and revokes movie access."""
+    order = await payments_service.refund_order(db, gateway, user, order_id)
+    [response] = await service.build_order_responses(db, [order])
+    return response

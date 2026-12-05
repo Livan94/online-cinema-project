@@ -75,7 +75,11 @@ async def stripe_webhook(
     except PaymentGatewayError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
 
-    paid = await payments_service.process_event(db, event)
+    try:
+        paid = await payments_service.process_event(db, event, gateway)
+    except PaymentGatewayError:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Payment provider error")
+
     if paid:
         subject, body = build_payment_confirmation_email(
             paid.order_id, paid.movie_names, paid.total, settings.STRIPE_CURRENCY

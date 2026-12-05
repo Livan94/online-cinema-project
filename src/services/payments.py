@@ -44,7 +44,9 @@ def _amount(event: WebhookEvent, fallback: Decimal) -> Decimal:
     return (Decimal(event.amount_total) / 100).quantize(Decimal("0.01"))
 
 
-async def handle_checkout_completed(db: AsyncSession, event: WebhookEvent) -> PaidOrder | None:
+async def handle_checkout_completed(
+    db: AsyncSession, event: WebhookEvent, gateway: PaymentGateway
+) -> PaidOrder | None:
     if not event.paid or event.order_id is None or not event.payment_intent_id:
         return None
     if await _payment_exists(db, event.payment_intent_id):
@@ -55,8 +57,13 @@ async def handle_checkout_completed(db: AsyncSession, event: WebhookEvent) -> Pa
         return None
     if order.status is OrderStatus.PAID:
         logger.warning(
-            "Order %s is already paid; payment %s needs a refund",
+            "Order %s is already paid; refunding duplicate payment %s",
             order.id, event.payment_intent_id,
+        )
+        await db.rollback()
+        await gateway.refund_payment(
+            payment_intent_id=event.payment_intent_id,
+            idempotency_key=f"duplicate-{event.payment_intent_id}",
         )
         return None
 
@@ -119,12 +126,66 @@ async def handle_checkout_expired(db: AsyncSession, event: WebhookEvent) -> None
         await db.rollback()
 
 
-async def process_event(db: AsyncSession, event: WebhookEvent) -> PaidOrder | None:
+async def _mark_refunded(db: AsyncSession, payment_intent_id: str) -> None:
+    payment = await db.scalar(
+        select(Payment)
+        .where(Payment.external_payment_id == payment_intent_id)
+        .with_for_update()
+    )
+    if payment is None or payment.status is not PaymentStatus.SUCCESSFUL:
+        return
+    payment.status = PaymentStatus.REFUNDED
+    order = await _locked_order(db, payment.order_id)
+    if order is not None:
+        order.status = OrderStatus.CANCELED
+    await db.commit()
+
+
+async def handle_charge_refunded(db: AsyncSession, event: WebhookEvent) -> None:
+    if event.refunded and event.payment_intent_id:
+        await _mark_refunded(db, event.payment_intent_id)
+
+
+async def process_event(
+    db: AsyncSession, event: WebhookEvent, gateway: PaymentGateway
+) -> PaidOrder | None:
     if event.type == "checkout.session.completed":
-        return await handle_checkout_completed(db, event)
+        return await handle_checkout_completed(db, event, gateway)
     if event.type == "checkout.session.expired":
         await handle_checkout_expired(db, event)
+    if event.type == "charge.refunded":
+        await handle_charge_refunded(db, event)
     return None
+
+
+async def refund_order(
+    db: AsyncSession, gateway: PaymentGateway, user: User, order_id: int
+) -> Order:
+    order = await get_own_order(db, user, order_id)
+    if order.status is not OrderStatus.PAID:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Only paid orders can be refunded; this order is {order.status.value}",
+        )
+    payment = await db.scalar(
+        select(Payment).where(
+            Payment.order_id == order.id, Payment.status == PaymentStatus.SUCCESSFUL
+        )
+    )
+    if payment is None or not payment.external_payment_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "No refundable payment found for this order")
+    try:
+        await gateway.refund_payment(
+            payment_intent_id=payment.external_payment_id,
+            idempotency_key=f"refund-payment-{payment.id}",
+        )
+    except PaymentGatewayError:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Payment provider error, please try again later"
+        )
+    await _mark_refunded(db, payment.external_payment_id)
+    await db.refresh(order)
+    return order
 
 
 async def build_payment_responses(
