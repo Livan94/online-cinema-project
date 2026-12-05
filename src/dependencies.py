@@ -9,6 +9,8 @@ from src.models import User, UserGroupEnum
 from src.security.jwt import InvalidTokenError, decode_token
 from src.services.email import EmailSender
 from src.tasks.email import queue_email
+from src.config import settings
+from src.services.payment_gateway import PaymentGateway, StripeGateway
 
 
 bearer_scheme = HTTPBearer()
@@ -63,3 +65,11 @@ def require_role(minimum: UserGroupEnum):
         return user
 
     return checker
+
+
+def get_payment_gateway() -> PaymentGateway:
+    if not settings.STRIPE_SECRET_KEY:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Payments are not configured")
+    return StripeGateway(
+        settings.STRIPE_SECRET_KEY, settings.STRIPE_CURRENCY, settings.APP_BASE_URL
+    )

@@ -113,3 +113,10 @@ Replies also trigger an email to the parent comment author. Comment lists includ
 | POST | `/api/v1/orders/{id}/cancel` | Cancel an unpaid order (paid ones need a refund) |
 | GET | `/api/v1/purchases` | My purchased movies (catalog filters, search, sorting) |
 | GET | `/api/v1/admin/orders` | All orders (moderator+): `user_id`, `status`, `created_from`, `created_to` |
+
+
+## Payments (Stripe sandbox)
+1. Get sandbox keys (never use live keys here) and set in `.env`:
+   `STRIPE_SECRET_KEY=sk_test_...`, `STRIPE_CURRENCY=usd`
+2. `POST /api/v1/orders/{id}/pay` returns `checkout_url`; open it and pay with the test card `4242 4242 4242 4242`.
+3. Tests use a fake gateway and need no Stripe keys.
