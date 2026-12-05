@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_TTL_MINUTES: int = 15
     REFRESH_TOKEN_TTL_DAYS: int = 7
 
+    APP_BASE_URL: str = "http://localhost:8000"
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_CURRENCY: str = "usd"
+
     @property
     def database_url(self) -> URL:
         return URL.create(
