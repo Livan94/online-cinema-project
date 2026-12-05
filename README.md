@@ -102,3 +102,14 @@ Replies also trigger an email to the parent comment author. Comment lists includ
 | GET | `/api/v1/admin/carts/{user_id}` | View a user's cart (moderator+) |
 
 `DELETE /api/v1/movies/{id}` returns 409 when the movie is in carts; use `?force=true` to delete anyway.
+
+
+### Orders (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/orders` | Place a `pending` order from the cart (purchased movies are excluded) |
+| GET | `/api/v1/orders` | My orders (date, movies, total, status); `status` filter, pagination |
+| GET | `/api/v1/orders/{id}` | One of my orders |
+| POST | `/api/v1/orders/{id}/cancel` | Cancel an unpaid order (paid ones need a refund) |
+| GET | `/api/v1/purchases` | My purchased movies (catalog filters, search, sorting) |
+| GET | `/api/v1/admin/orders` | All orders (moderator+): `user_id`, `status`, `created_from`, `created_to` |

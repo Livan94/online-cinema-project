@@ -25,7 +25,7 @@ async def get_cart(
     summary="Add a movie to the cart",
     responses={
         404: {"description": "Movie not found"},
-        409: {"description": "Movie is already in the cart"},
+        409: {"description": "Already in the cart or already purchased"},
     },
 )
 async def add_item(
