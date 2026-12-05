@@ -1,16 +1,22 @@
 import logging
+import math
+from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from fastapi import HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import (
     Movie, Order, OrderItem, OrderStatus, Payment, PaymentItem, PaymentStatus, User,
 )
+from src.schemas.payments import PaymentItemResponse, PaymentListResponse, PaymentResponse
 from src.services.cart import remove_movies_from_cart
-from src.services.payment_gateway import WebhookEvent
+from src.services.orders import day_start, get_own_order
+from src.services.payment_gateway import PaymentGateway, PaymentGatewayError, WebhookEvent
 
 logger = logging.getLogger(__name__)
 
@@ -119,3 +125,78 @@ async def process_event(db: AsyncSession, event: WebhookEvent) -> PaidOrder | No
     if event.type == "checkout.session.expired":
         await handle_checkout_expired(db, event)
     return None
+
+
+async def build_payment_responses(
+    db: AsyncSession, payments: list[Payment]
+) -> list[PaymentResponse]:
+    if not payments:
+        return []
+    rows = await db.execute(
+        select(
+            PaymentItem.payment_id, OrderItem.movie_id, Movie.name, PaymentItem.price_at_payment
+        )
+        .join(OrderItem, OrderItem.id == PaymentItem.order_item_id)
+        .join(Movie, Movie.id == OrderItem.movie_id)
+        .where(PaymentItem.payment_id.in_([payment.id for payment in payments]))
+        .order_by(PaymentItem.id)
+    )
+    items: dict[int, list[PaymentItemResponse]] = defaultdict(list)
+    for payment_id, movie_id, name, price in rows:
+        items[payment_id].append(
+            PaymentItemResponse(movie_id=movie_id, name=name, price_at_payment=price)
+        )
+    return [
+        PaymentResponse(
+            id=payment.id,
+            user_id=payment.user_id,
+            order_id=payment.order_id,
+            created_at=payment.created_at,
+            amount=payment.amount,
+            status=payment.status,
+            external_payment_id=payment.external_payment_id,
+            items=items[payment.id],
+        )
+        for payment in payments
+    ]
+
+
+async def list_payments(
+    db: AsyncSession,
+    *,
+    page: int,
+    page_size: int,
+    user_id: int | None = None,
+    payment_status: PaymentStatus | None = None,
+    created_from: date | None = None,
+    created_to: date | None = None,
+) -> PaymentListResponse:
+    conditions = []
+    if user_id is not None:
+        conditions.append(Payment.user_id == user_id)
+    if payment_status is not None:
+        conditions.append(Payment.status == payment_status)
+    if created_from is not None:
+        conditions.append(Payment.created_at >= day_start(created_from))
+    if created_to is not None:
+        conditions.append(Payment.created_at < day_start(created_to + timedelta(days=1)))
+
+    total = await db.scalar(select(func.count()).select_from(Payment).where(*conditions)) or 0
+    payments = list(
+        (
+            await db.scalars(
+                select(Payment)
+                .where(*conditions)
+                .order_by(Payment.created_at.desc(), Payment.id.desc())
+                .limit(page_size)
+                .offset((page - 1) * page_size)
+            )
+        ).all()
+    )
+    return PaymentListResponse(
+        items=await build_payment_responses(db, payments),
+        total=total,
+        page=page,
+        page_size=page_size,
+        pages=math.ceil(total / page_size),
+    )
