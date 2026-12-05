@@ -1,4 +1,5 @@
 import pytest
+import json
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -23,7 +24,8 @@ from src.models import (
 )
 from src.security.passwords import hash_password
 from src.security import passwords
-from src.services.payment_gateway import CheckoutSession
+from src.services.payment_gateway import CheckoutSession, PaymentGatewayError
+from src.services.payment_gateway import parse_event
 
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
@@ -212,6 +214,11 @@ class FakePaymentGateway:
             raise self.error
         self.calls.append(kwargs)
         return CheckoutSession(id="cs_test_123", url="https://checkout.stripe.test/cs_test_123")
+
+    def parse_webhook(self, payload: bytes, signature: str):
+        if signature != "valid":
+            raise PaymentGatewayError("Invalid webhook signature")
+        return parse_event(json.loads(payload))
 
 
 @pytest.fixture
