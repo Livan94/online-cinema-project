@@ -72,3 +72,11 @@ async def remove_item(db: AsyncSession, user_id: int, movie_id: int) -> None:
 async def clear_cart(db: AsyncSession, user_id: int) -> None:
     await db.execute(delete(CartItem).where(CartItem.cart_id == _cart_id_of(user_id)))
     await db.commit()
+
+
+async def remove_movies_from_cart(db: AsyncSession, user_id: int, movie_ids: list[int]) -> None:
+    await db.execute(
+        delete(CartItem).where(
+            CartItem.cart_id == _cart_id_of(user_id), CartItem.movie_id.in_(movie_ids)
+        )
+    )

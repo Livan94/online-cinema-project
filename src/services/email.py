@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable
 from email.message import EmailMessage
+from decimal import Decimal
 
 import aiosmtplib
 
@@ -42,3 +43,17 @@ def build_reply_email(movie_name: str, reply_text: str, movie_id: int) -> tuple[
         f"See the thread: GET /api/v1/movies/{movie_id}/comments"
     )
     return subject, body
+
+
+def build_payment_confirmation_email(
+    order_id: int, movie_names: list[str], total: Decimal, currency: str
+) -> tuple[str, str]:
+    movies = "\n".join(f"- {name}" for name in movie_names)
+    subject = f"Payment confirmation for order #{order_id}"
+    body = (
+        "Thank you for your purchase!\n\n"
+        f"Order #{order_id}:\n{movies}\n\n"
+        f"Total: {total} {currency.upper()}"
+    )
+    return subject, body
+
