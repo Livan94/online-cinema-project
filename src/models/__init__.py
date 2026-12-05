@@ -25,6 +25,7 @@ from src.models.interactions import (
 from src.models.notifications import Notification, NotificationType
 from src.models.cart import Cart, CartItem
 from src.models.orders import Order, OrderItem, OrderStatus
+from src.models.payments import Payment, PaymentItem, PaymentStatus
 
 __all__ = [
     "ActivationToken",
@@ -52,4 +53,7 @@ __all__ = [
     "Order",
     "OrderItem",
     "OrderStatus",
+    "Payment",
+    "PaymentItem",
+    "PaymentStatus",
 ]

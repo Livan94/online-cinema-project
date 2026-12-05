@@ -1,3 +1,4 @@
+import json
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -21,19 +22,47 @@ class CheckoutSession:
     url: str
 
 
+@dataclass(frozen=True)
+class WebhookEvent:
+    type: str
+    session_id: str | None
+    order_id: int | None
+    payment_intent_id: str | None
+    paid: bool
+    amount_total: int | None
+
+
+def parse_event(data: dict) -> WebhookEvent:
+    obj = data.get("data", {}).get("object", {})
+    raw_order_id = (obj.get("metadata") or {}).get("order_id")
+    return WebhookEvent(
+        type=data.get("type", ""),
+        session_id=obj.get("id"),
+        order_id=int(raw_order_id) if str(raw_order_id).isdigit() else None,
+        payment_intent_id=obj.get("payment_intent"),
+        paid=obj.get("payment_status") == "paid",
+        amount_total=obj.get("amount_total"),
+    )
+
+
 class PaymentGateway(Protocol):
     async def create_checkout_session(
         self, *, order_id: int, user_id: int, customer_email: str, items: list[CheckoutItem]
     ) -> CheckoutSession: ...
 
+    def parse_webhook(self, payload: bytes, signature: str) -> WebhookEvent: ...
+
 
 class StripeGateway:
     SESSION_TTL_SECONDS = 3600
 
-    def __init__(self, api_key: str, currency: str, base_url: str) -> None:
+    def __init__(
+        self, api_key: str, currency: str, base_url: str, webhook_secret: str = ""
+    ) -> None:
         self._client = stripe.StripeClient(api_key)
         self._currency = currency
         self._base_url = base_url.rstrip("/")
+        self._webhook_secret = webhook_secret
 
     async def create_checkout_session(
         self, *, order_id: int, user_id: int, customer_email: str, items: list[CheckoutItem]
@@ -69,3 +98,12 @@ class StripeGateway:
         except stripe.StripeError as exc:
             raise PaymentGatewayError(str(exc)) from exc
         return CheckoutSession(id=session.id, url=session.url)
+
+    def parse_webhook(self, payload: bytes, signature: str) -> WebhookEvent:
+        if not self._webhook_secret:
+            raise PaymentGatewayError("Webhook secret is not configured")
+        try:
+            stripe.Webhook.construct_event(payload, signature, self._webhook_secret)
+        except (ValueError, stripe.SignatureVerificationError) as exc:
+            raise PaymentGatewayError("Invalid webhook signature") from exc
+        return parse_event(json.loads(payload))
