@@ -57,3 +57,10 @@ class OrderListResponse(BaseModel):
     page: int
     page_size: int
     pages: int
+
+
+class PaymentSessionResponse(BaseModel):
+    order_id: int
+    checkout_url: str
+    total_amount: Decimal
+    price_changed: bool

@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
-from src.dependencies import get_current_user
+from src.dependencies import get_current_user, get_payment_gateway
 from src.models import User
 from src.schemas.orders import (
     OrderCreatedResponse,
@@ -12,7 +12,10 @@ from src.schemas.orders import (
     OrderListResponse,
     OrderResponse,
 )
+from src.schemas.orders import PaymentSessionResponse
+from src.services import checkout
 from src.services import orders as service
+from src.services.payment_gateway import PaymentGateway, PaymentGatewayError
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -86,3 +89,42 @@ async def cancel_order(
     order = await service.cancel_order(db, user, order_id)
     [response] = await service.build_order_responses(db, [order])
     return response
+
+
+@router.post(
+    "/{order_id}/pay",
+    response_model=PaymentSessionResponse,
+    summary="Start payment for an order",
+    responses={
+        400: {"description": "Order total must be greater than zero"},
+        404: {"description": "Order not found"},
+        409: {"description": "Order is not pending, empty, or contains purchased movies"},
+        502: {"description": "Payment provider error"},
+        503: {"description": "Payments are not configured"},
+    },
+)
+async def pay_order(
+    order_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    gateway: PaymentGateway = Depends(get_payment_gateway),
+) -> PaymentSessionResponse:
+    """Revalidates the order and creates a Stripe Checkout session; marks as `paid` via webhook."""
+    prepared = await checkout.prepare_order_for_payment(db, user, order_id)
+    try:
+        session = await gateway.create_checkout_session(
+            order_id=prepared.order.id,
+            user_id=user.id,
+            customer_email=user.email,
+            items=prepared.items,
+        )
+    except PaymentGatewayError:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Payment provider error, please try again later"
+        )
+    return PaymentSessionResponse(
+        order_id=prepared.order.id,
+        checkout_url=session.url,
+        total_amount=prepared.order.total_amount,
+        price_changed=prepared.price_changed,
+    )
