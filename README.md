@@ -120,3 +120,9 @@ Replies also trigger an email to the parent comment author. Comment lists includ
    `STRIPE_SECRET_KEY=sk_test_...`, `STRIPE_CURRENCY=usd`
 2. `POST /api/v1/orders/{id}/pay` returns `checkout_url`; open it and pay with the test card `4242 4242 4242 4242`.
 3. Tests use a fake gateway and need no Stripe keys.
+
+
+### Webhooks (local)
+1. `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`
+2. Put the printed `whsec_...` into `.env` as `STRIPE_WEBHOOK_SECRET` and restart the app.
+3. After a successful test payment the order becomes `paid`, the cart is cleaned and a confirmation email is sent.
