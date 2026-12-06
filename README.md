@@ -90,3 +90,46 @@ Example: `/api/v1/movies?q=nolan&sort_by=votes&order=desc&page=1&page_size=10`
 | POST | `/api/v1/notifications/read-all` | Mark all as read |
 
 Replies also trigger an email to the parent comment author. Comment lists include `likes_count` and `liked_by_me`.
+
+
+### Cart (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/cart` | My cart with title, price, genres, year and total |
+| POST | `/api/v1/cart/items` | Add a movie (`{"movie_id": 1}`); 409 if already in the cart |
+| DELETE | `/api/v1/cart/items/{movie_id}` | Remove a movie |
+| DELETE | `/api/v1/cart` | Clear the cart |
+| GET | `/api/v1/admin/carts/{user_id}` | View a user's cart (moderator+) |
+
+`DELETE /api/v1/movies/{id}` returns 409 when the movie is in carts; use `?force=true` to delete anyway.
+
+
+### Orders (authenticated)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/orders` | Place a `pending` order from the cart (purchased movies are excluded) |
+| GET | `/api/v1/orders` | My orders (date, movies, total, status); `status` filter, pagination |
+| GET | `/api/v1/orders/{id}` | One of my orders |
+| POST | `/api/v1/orders/{id}/cancel` | Cancel an unpaid order (paid ones need a refund) |
+| GET | `/api/v1/purchases` | My purchased movies (catalog filters, search, sorting) |
+| GET | `/api/v1/admin/orders` | All orders (moderator+): `user_id`, `status`, `created_from`, `created_to` |
+
+
+## Payments (Stripe sandbox)
+1. Get sandbox keys (never use live keys here) and set in `.env`:
+   `STRIPE_SECRET_KEY=sk_test_...`, `STRIPE_CURRENCY=usd`
+2. `POST /api/v1/orders/{id}/pay` returns `checkout_url`; open it and pay with the test card `4242 4242 4242 4242`.
+3. Tests use a fake gateway and need no Stripe keys.
+
+
+### Webhooks (local)
+1. `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`
+2. Put the printed `whsec_...` into `.env` as `STRIPE_WEBHOOK_SECRET` and restart the app.
+3. After a successful test payment the order becomes `paid`, the cart is cleaned and a confirmation email is sent.
+
+
+### Payment history and refunds
+- `GET /api/v1/payments` — my payments (filters: `status`; pagination).
+- `GET /api/v1/admin/payments` — all payments for moderators (`user_id`, `status`, `created_from`, `created_to`).
+- `POST /api/v1/orders/{id}/refund` — full refund of a paid order via Stripe; the order becomes `canceled` and the movies can be bought again.
+- Subscribe the Stripe webhook to `checkout.session.completed`, `checkout.session.expired` and `charge.refunded`.

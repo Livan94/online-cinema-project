@@ -1,4 +1,5 @@
 import pytest
+import json
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -9,7 +10,7 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 
 from src.config import settings
 from src.database import Base, get_db
-from src.dependencies import get_email_sender
+from src.dependencies import get_email_sender, get_payment_gateway
 from src.main import app
 from src.models import (
     UserGroup,
@@ -23,6 +24,12 @@ from src.models import (
 )
 from src.security.passwords import hash_password
 from src.security import passwords
+from src.services.payment_gateway import (
+    CheckoutSession,
+    PaymentGatewayError,
+    RefundResult
+)
+from src.services.payment_gateway import parse_event
 
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
@@ -65,7 +72,7 @@ def sent_emails() -> list[tuple[str, str, str]]:
 
 
 @pytest.fixture
-async def client(session_maker, sent_emails):
+async def client(session_maker, sent_emails, payment_gateway):
     async def override_get_db():
         async with session_maker() as session:
             yield session
@@ -75,6 +82,7 @@ async def client(session_maker, sent_emails):
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_sender] = lambda: fake_send_email
+    app.dependency_overrides[get_payment_gateway] = lambda: payment_gateway
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as test_client:
         yield test_client
     app.dependency_overrides.clear()
@@ -198,3 +206,35 @@ def write_comment(client):
         return response.json()
 
     return _write
+
+
+class FakePaymentGateway:
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.error: Exception | None = None
+        self.refunds: list[dict] = []
+        self.refund_error: Exception | None = None
+
+    async def create_checkout_session(self, **kwargs) -> CheckoutSession:
+        if self.error:
+            raise self.error
+        self.calls.append(kwargs)
+        return CheckoutSession(id="cs_test_123", url="https://checkout.stripe.test/cs_test_123")
+
+    async def refund_payment(self, *, payment_intent_id: str, idempotency_key: str):
+        if self.refund_error:
+            raise self.refund_error
+        self.refunds.append(
+            {"payment_intent_id": payment_intent_id, "idempotency_key": idempotency_key}
+        )
+        return RefundResult(id="re_test_1", status="succeeded")
+
+    def parse_webhook(self, payload: bytes, signature: str):
+        if signature != "valid":
+            raise PaymentGatewayError("Invalid webhook signature")
+        return parse_event(json.loads(payload))
+
+
+@pytest.fixture
+def payment_gateway() -> FakePaymentGateway:
+    return FakePaymentGateway()

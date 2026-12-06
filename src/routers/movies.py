@@ -87,9 +87,20 @@ async def update_movie(
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=moderator_only,
     summary="Delete a movie (moderator)",
-    responses={404: {"description": "Movie not found"}},
+    responses={
+        404: {"description": "Movie not found"},
+        409: {"description": "Movie is purchased, or in user carts (repeat with force=true)"},
+    },
 )
-async def delete_movie(movie_id: int, db: AsyncSession = Depends(get_db)) -> Response:
+async def delete_movie(
+    movie_id: int,
+    force: bool = Query(
+        default=False, description="Delete even if the movie is in users' carts"
+    ),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """If users have the movie in their carts, the first call returns 409 with the number
+    of carts. Repeat with `force=true` to delete anyway; cart items are removed with it."""
     movie = await movie_service.get_movie_or_404(db, movie_id)
-    await movie_service.delete_movie(db, movie)
+    await movie_service.delete_movie(db, movie, force)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
