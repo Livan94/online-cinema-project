@@ -1,0 +1,491 @@
+{
+  "users": [
+    {
+      "email": "admin@example.com",
+      "password": "Admin1234!",
+      "group": "ADMIN"
+    },
+    {
+      "email": "moderator@example.com",
+      "password": "Moder1234!",
+      "group": "MODERATOR"
+    },
+    {
+      "email": "user1@example.com",
+      "password": "User1234!",
+      "group": "USER"
+    },
+    {
+      "email": "user2@example.com",
+      "password": "User1234!",
+      "group": "USER"
+    },
+    {
+      "email": "user3@example.com",
+      "password": "User1234!",
+      "group": "USER"
+    }
+  ],
+  "movies": [
+    {
+      "name": "The Shawshank Redemption",
+      "year": 1994,
+      "time": 142,
+      "imdb": 9.3,
+      "votes": 2900000,
+      "metascore": 82.0,
+      "gross": 28341469.0,
+      "description": "Two imprisoned men bond over years and find solace and redemption through acts of common decency.",
+      "price": 7.99,
+      "certification": "R",
+      "genres": [
+        "Drama"
+      ],
+      "directors": [
+        "Frank Darabont"
+      ],
+      "stars": [
+        "Tim Robbins",
+        "Morgan Freeman"
+      ]
+    },
+    {
+      "name": "The Godfather",
+      "year": 1972,
+      "time": 175,
+      "imdb": 9.2,
+      "votes": 2000000,
+      "metascore": 100.0,
+      "gross": 136381073.0,
+      "description": "The aging patriarch of a crime dynasty transfers control of his empire to his reluctant son.",
+      "price": 7.99,
+      "certification": "R",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "directors": [
+        "Francis Ford Coppola"
+      ],
+      "stars": [
+        "Marlon Brando",
+        "Al Pacino"
+      ]
+    },
+    {
+      "name": "The Dark Knight",
+      "year": 2008,
+      "time": 152,
+      "imdb": 9.0,
+      "votes": 2900000,
+      "metascore": 84.0,
+      "gross": 534987076.0,
+      "description": "Batman faces the Joker, a criminal mastermind who plunges Gotham into chaos.",
+      "price": 9.99,
+      "certification": "PG-13",
+      "genres": [
+        "Action",
+        "Crime",
+        "Drama"
+      ],
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "stars": [
+        "Christian Bale",
+        "Heath Ledger"
+      ]
+    },
+    {
+      "name": "Pulp Fiction",
+      "year": 1994,
+      "time": 154,
+      "imdb": 8.9,
+      "votes": 2200000,
+      "metascore": 94.0,
+      "gross": 107928762.0,
+      "description": "The lives of hitmen, a boxer and a gangster's wife intertwine in four tales of violence and redemption.",
+      "price": 8.99,
+      "certification": "R",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "directors": [
+        "Quentin Tarantino"
+      ],
+      "stars": [
+        "John Travolta",
+        "Uma Thurman",
+        "Samuel L. Jackson"
+      ]
+    },
+    {
+      "name": "The Lord of the Rings: The Return of the King",
+      "year": 2003,
+      "time": 201,
+      "imdb": 9.0,
+      "votes": 2000000,
+      "metascore": 94.0,
+      "gross": 377845905.0,
+      "description": "Gandalf and Aragorn lead the world of men against Sauron while Frodo nears Mount Doom.",
+      "price": 9.99,
+      "certification": "PG-13",
+      "genres": [
+        "Adventure",
+        "Fantasy",
+        "Drama"
+      ],
+      "directors": [
+        "Peter Jackson"
+      ],
+      "stars": [
+        "Elijah Wood",
+        "Viggo Mortensen",
+        "Ian McKellen"
+      ]
+    },
+    {
+      "name": "Forrest Gump",
+      "year": 1994,
+      "time": 142,
+      "imdb": 8.8,
+      "votes": 2300000,
+      "metascore": 82.0,
+      "gross": 330455270.0,
+      "description": "A kind man with a low IQ witnesses and influences several defining events of 20th-century America.",
+      "price": 8.49,
+      "certification": "PG-13",
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "directors": [
+        "Robert Zemeckis"
+      ],
+      "stars": [
+        "Tom Hanks",
+        "Robin Wright"
+      ]
+    },
+    {
+      "name": "Inception",
+      "year": 2010,
+      "time": 148,
+      "imdb": 8.8,
+      "votes": 2600000,
+      "metascore": 74.0,
+      "gross": 292587330.0,
+      "description": "A thief who steals secrets through dream-sharing is given the task of planting an idea.",
+      "price": 9.49,
+      "certification": "PG-13",
+      "genres": [
+        "Action",
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "stars": [
+        "Leonardo DiCaprio",
+        "Joseph Gordon-Levitt",
+        "Tom Hardy"
+      ]
+    },
+    {
+      "name": "Fight Club",
+      "year": 1999,
+      "time": 139,
+      "imdb": 8.8,
+      "votes": 2500000,
+      "metascore": 67.0,
+      "gross": 37030102.0,
+      "description": "An insomniac office worker and a soap maker form an underground fight club that evolves into something more.",
+      "price": 7.99,
+      "certification": "R",
+      "genres": [
+        "Drama"
+      ],
+      "directors": [
+        "David Fincher"
+      ],
+      "stars": [
+        "Brad Pitt",
+        "Edward Norton"
+      ]
+    },
+    {
+      "name": "The Matrix",
+      "year": 1999,
+      "time": 136,
+      "imdb": 8.7,
+      "votes": 2100000,
+      "metascore": 73.0,
+      "gross": 171479930.0,
+      "description": "A hacker learns that reality is a simulation and joins a rebellion against its controllers.",
+      "price": 8.49,
+      "certification": "R",
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ],
+      "directors": [
+        "The Wachowskis"
+      ],
+      "stars": [
+        "Keanu Reeves",
+        "Laurence Fishburne",
+        "Carrie-Anne Moss"
+      ]
+    },
+    {
+      "name": "Interstellar",
+      "year": 2014,
+      "time": 169,
+      "imdb": 8.7,
+      "votes": 2300000,
+      "metascore": 74.0,
+      "gross": 188020017.0,
+      "description": "Explorers travel through a wormhole in space to ensure humanity's survival.",
+      "price": 9.99,
+      "certification": "PG-13",
+      "genres": [
+        "Adventure",
+        "Drama",
+        "Sci-Fi"
+      ],
+      "directors": [
+        "Christopher Nolan"
+      ],
+      "stars": [
+        "Matthew McConaughey",
+        "Anne Hathaway",
+        "Jessica Chastain"
+      ]
+    },
+    {
+      "name": "Se7en",
+      "year": 1995,
+      "time": 127,
+      "imdb": 8.6,
+      "votes": 1900000,
+      "metascore": 65.0,
+      "gross": 100125643.0,
+      "description": "Two detectives hunt a serial killer who uses the seven deadly sins as his motives.",
+      "price": 7.49,
+      "certification": "R",
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ],
+      "directors": [
+        "David Fincher"
+      ],
+      "stars": [
+        "Brad Pitt",
+        "Morgan Freeman",
+        "Kevin Spacey"
+      ]
+    },
+    {
+      "name": "Jurassic Park",
+      "year": 1993,
+      "time": 127,
+      "imdb": 8.2,
+      "votes": 1000000,
+      "metascore": 68.0,
+      "gross": 402453882.0,
+      "description": "A theme park of cloned dinosaurs turns into a fight for survival when the security systems fail.",
+      "price": 6.99,
+      "certification": "PG-13",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Sci-Fi"
+      ],
+      "directors": [
+        "Steven Spielberg"
+      ],
+      "stars": [
+        "Sam Neill",
+        "Laura Dern",
+        "Jeff Goldblum"
+      ]
+    },
+    {
+      "name": "Toy Story",
+      "year": 1995,
+      "time": 81,
+      "imdb": 8.3,
+      "votes": 1100000,
+      "metascore": 96.0,
+      "gross": 223225679.0,
+      "description": "A cowboy doll feels threatened when a new spaceman toy becomes the boy's favorite.",
+      "price": 5.99,
+      "certification": "G",
+      "genres": [
+        "Animation",
+        "Adventure",
+        "Comedy"
+      ],
+      "directors": [
+        "John Lasseter"
+      ],
+      "stars": [
+        "Tom Hanks",
+        "Tim Allen"
+      ]
+    },
+    {
+      "name": "Back to the Future",
+      "year": 1985,
+      "time": 116,
+      "imdb": 8.5,
+      "votes": 1300000,
+      "metascore": 87.0,
+      "gross": 210609762.0,
+      "description": "A teenager is sent thirty years into the past in a time-traveling DeLorean.",
+      "price": 6.49,
+      "certification": "PG",
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Sci-Fi"
+      ],
+      "directors": [
+        "Robert Zemeckis"
+      ],
+      "stars": [
+        "Michael J. Fox",
+        "Christopher Lloyd"
+      ]
+    },
+    {
+      "name": "Gladiator",
+      "year": 2000,
+      "time": 155,
+      "imdb": 8.5,
+      "votes": 1600000,
+      "metascore": 64.0,
+      "gross": 187705427.0,
+      "description": "A betrayed Roman general returns to the arena to take revenge on the corrupt emperor.",
+      "price": 7.99,
+      "certification": "R",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama"
+      ],
+      "directors": [
+        "Ridley Scott"
+      ],
+      "stars": [
+        "Russell Crowe",
+        "Joaquin Phoenix"
+      ]
+    },
+    {
+      "name": "Django Unchained",
+      "year": 2012,
+      "time": 165,
+      "imdb": 8.5,
+      "votes": 1700000,
+      "metascore": 81.0,
+      "gross": 162805434.0,
+      "description": "A freed slave teams up with a bounty hunter to rescue his wife from a brutal plantation owner.",
+      "price": 8.49,
+      "certification": "R",
+      "genres": [
+        "Drama"
+      ],
+      "directors": [
+        "Quentin Tarantino"
+      ],
+      "stars": [
+        "Jamie Foxx",
+        "Christoph Waltz",
+        "Leonardo DiCaprio"
+      ]
+    }
+  ],
+  "carts": [
+    {
+      "user": "user1@example.com",
+      "movies": [
+        "Inception",
+        "The Matrix"
+      ]
+    },
+    {
+      "user": "user2@example.com",
+      "movies": [
+        "Gladiator"
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "user": "user1@example.com",
+      "status": "PAID",
+      "created_at": "2026-11-20T12:00:00+00:00",
+      "movies": [
+        "Pulp Fiction",
+        "Fight Club"
+      ],
+      "payment": {
+        "status": "SUCCESSFUL",
+        "external_payment_id": "pi_seed_0001"
+      }
+    },
+    {
+      "user": "user1@example.com",
+      "status": "PENDING",
+      "created_at": "2026-12-01T09:30:00+00:00",
+      "movies": [
+        "The Dark Knight"
+      ]
+    },
+    {
+      "user": "user2@example.com",
+      "status": "PAID",
+      "created_at": "2026-11-25T15:45:00+00:00",
+      "movies": [
+        "Forrest Gump"
+      ],
+      "payment": {
+        "status": "SUCCESSFUL",
+        "external_payment_id": "pi_seed_0002"
+      }
+    },
+    {
+      "user": "user2@example.com",
+      "status": "CANCELED",
+      "created_at": "2026-11-28T18:10:00+00:00",
+      "movies": [
+        "Toy Story"
+      ],
+      "payment": {
+        "status": "REFUNDED",
+        "external_payment_id": "pi_seed_0003"
+      }
+    },
+    {
+      "user": "user3@example.com",
+      "status": "PENDING",
+      "created_at": "2026-12-03T11:00:00+00:00",
+      "movies": [
+        "Interstellar"
+      ]
+    },
+    {
+      "user": "user3@example.com",
+      "status": "CANCELED",
+      "created_at": "2026-11-30T20:20:00+00:00",
+      "movies": [
+        "Se7en"
+      ]
+    }
+  ]
+}
