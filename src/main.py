@@ -3,6 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db
+from src.openapi import API_DESCRIPTION, OPENAPI_TAGS, build_openapi
 from src.routers.accounts import router as accounts_router
 from src.routers.admin import router as admin_router
 from src.routers.admin_cart import router as admin_cart_router
@@ -55,6 +56,8 @@ ROUTERS = (
 app = FastAPI(
     title="Online Cinema API",
     version="0.1.0",
+    description=API_DESCRIPTION,
+    openapi_tags=OPENAPI_TAGS,
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -64,6 +67,7 @@ for router in ROUTERS:
     app.include_router(router, prefix=API_V1_PREFIX)
 
 app.include_router(docs_router)
+app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
 
 
 @app.get("/health", tags=["system"])
