@@ -43,6 +43,7 @@ async def remove_reaction(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ReactionSummary:
+    """Deletes the caller's like or dislike. Idempotent."""
     await service.remove_reaction(db, movie_id, user)
     return await service.get_reaction_summary(db, movie_id, user)
 
@@ -75,5 +76,6 @@ async def remove_rating(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> RatingSummary:
+    """Deletes the caller's rating. Idempotent."""
     await service.remove_rating(db, movie_id, user)
     return await service.get_rating_summary(db, movie_id, user)

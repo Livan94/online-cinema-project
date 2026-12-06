@@ -31,6 +31,7 @@ async def list_notifications(
 async def mark_all_read(
     user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> Response:
+    """Marks all of the caller's notifications as read."""
     await service.mark_all_read(db, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -46,5 +47,6 @@ async def mark_read(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
+    """Marks one notification as read."""
     await service.mark_read(db, user, notification_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
