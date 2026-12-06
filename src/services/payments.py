@@ -1,16 +1,22 @@
 import logging
+import math
+from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from fastapi import HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import (
     Movie, Order, OrderItem, OrderStatus, Payment, PaymentItem, PaymentStatus, User,
 )
+from src.schemas.payments import PaymentItemResponse, PaymentListResponse, PaymentResponse
 from src.services.cart import remove_movies_from_cart
-from src.services.payment_gateway import WebhookEvent
+from src.services.orders import day_start, get_own_order
+from src.services.payment_gateway import PaymentGateway, PaymentGatewayError, WebhookEvent
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +44,9 @@ def _amount(event: WebhookEvent, fallback: Decimal) -> Decimal:
     return (Decimal(event.amount_total) / 100).quantize(Decimal("0.01"))
 
 
-async def handle_checkout_completed(db: AsyncSession, event: WebhookEvent) -> PaidOrder | None:
+async def handle_checkout_completed(
+    db: AsyncSession, event: WebhookEvent, gateway: PaymentGateway
+) -> PaidOrder | None:
     if not event.paid or event.order_id is None or not event.payment_intent_id:
         return None
     if await _payment_exists(db, event.payment_intent_id):
@@ -49,8 +57,13 @@ async def handle_checkout_completed(db: AsyncSession, event: WebhookEvent) -> Pa
         return None
     if order.status is OrderStatus.PAID:
         logger.warning(
-            "Order %s is already paid; payment %s needs a refund",
+            "Order %s is already paid; refunding duplicate payment %s",
             order.id, event.payment_intent_id,
+        )
+        await db.rollback()
+        await gateway.refund_payment(
+            payment_intent_id=event.payment_intent_id,
+            idempotency_key=f"duplicate-{event.payment_intent_id}",
         )
         return None
 
@@ -113,9 +126,138 @@ async def handle_checkout_expired(db: AsyncSession, event: WebhookEvent) -> None
         await db.rollback()
 
 
-async def process_event(db: AsyncSession, event: WebhookEvent) -> PaidOrder | None:
+async def _mark_refunded(db: AsyncSession, payment_intent_id: str) -> None:
+    payment = await db.scalar(
+        select(Payment)
+        .where(Payment.external_payment_id == payment_intent_id)
+        .with_for_update()
+    )
+    if payment is None or payment.status is not PaymentStatus.SUCCESSFUL:
+        return
+    payment.status = PaymentStatus.REFUNDED
+    order = await _locked_order(db, payment.order_id)
+    if order is not None:
+        order.status = OrderStatus.CANCELED
+    await db.commit()
+
+
+async def handle_charge_refunded(db: AsyncSession, event: WebhookEvent) -> None:
+    if event.refunded and event.payment_intent_id:
+        await _mark_refunded(db, event.payment_intent_id)
+
+
+async def process_event(
+    db: AsyncSession, event: WebhookEvent, gateway: PaymentGateway
+) -> PaidOrder | None:
     if event.type == "checkout.session.completed":
-        return await handle_checkout_completed(db, event)
+        return await handle_checkout_completed(db, event, gateway)
     if event.type == "checkout.session.expired":
         await handle_checkout_expired(db, event)
+    if event.type == "charge.refunded":
+        await handle_charge_refunded(db, event)
     return None
+
+
+async def refund_order(
+    db: AsyncSession, gateway: PaymentGateway, user: User, order_id: int
+) -> Order:
+    order = await get_own_order(db, user, order_id)
+    if order.status is not OrderStatus.PAID:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Only paid orders can be refunded; this order is {order.status.value}",
+        )
+    payment = await db.scalar(
+        select(Payment).where(
+            Payment.order_id == order.id, Payment.status == PaymentStatus.SUCCESSFUL
+        )
+    )
+    if payment is None or not payment.external_payment_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "No refundable payment found for this order")
+    try:
+        await gateway.refund_payment(
+            payment_intent_id=payment.external_payment_id,
+            idempotency_key=f"refund-payment-{payment.id}",
+        )
+    except PaymentGatewayError:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Payment provider error, please try again later"
+        )
+    await _mark_refunded(db, payment.external_payment_id)
+    await db.refresh(order)
+    return order
+
+
+async def build_payment_responses(
+    db: AsyncSession, payments: list[Payment]
+) -> list[PaymentResponse]:
+    if not payments:
+        return []
+    rows = await db.execute(
+        select(
+            PaymentItem.payment_id, OrderItem.movie_id, Movie.name, PaymentItem.price_at_payment
+        )
+        .join(OrderItem, OrderItem.id == PaymentItem.order_item_id)
+        .join(Movie, Movie.id == OrderItem.movie_id)
+        .where(PaymentItem.payment_id.in_([payment.id for payment in payments]))
+        .order_by(PaymentItem.id)
+    )
+    items: dict[int, list[PaymentItemResponse]] = defaultdict(list)
+    for payment_id, movie_id, name, price in rows:
+        items[payment_id].append(
+            PaymentItemResponse(movie_id=movie_id, name=name, price_at_payment=price)
+        )
+    return [
+        PaymentResponse(
+            id=payment.id,
+            user_id=payment.user_id,
+            order_id=payment.order_id,
+            created_at=payment.created_at,
+            amount=payment.amount,
+            status=payment.status,
+            external_payment_id=payment.external_payment_id,
+            items=items[payment.id],
+        )
+        for payment in payments
+    ]
+
+
+async def list_payments(
+    db: AsyncSession,
+    *,
+    page: int,
+    page_size: int,
+    user_id: int | None = None,
+    payment_status: PaymentStatus | None = None,
+    created_from: date | None = None,
+    created_to: date | None = None,
+) -> PaymentListResponse:
+    conditions = []
+    if user_id is not None:
+        conditions.append(Payment.user_id == user_id)
+    if payment_status is not None:
+        conditions.append(Payment.status == payment_status)
+    if created_from is not None:
+        conditions.append(Payment.created_at >= day_start(created_from))
+    if created_to is not None:
+        conditions.append(Payment.created_at < day_start(created_to + timedelta(days=1)))
+
+    total = await db.scalar(select(func.count()).select_from(Payment).where(*conditions)) or 0
+    payments = list(
+        (
+            await db.scalars(
+                select(Payment)
+                .where(*conditions)
+                .order_by(Payment.created_at.desc(), Payment.id.desc())
+                .limit(page_size)
+                .offset((page - 1) * page_size)
+            )
+        ).all()
+    )
+    return PaymentListResponse(
+        items=await build_payment_responses(db, payments),
+        total=total,
+        page=page,
+        page_size=page_size,
+        pages=math.ceil(total / page_size),
+    )

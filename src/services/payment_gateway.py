@@ -30,6 +30,13 @@ class WebhookEvent:
     payment_intent_id: str | None
     paid: bool
     amount_total: int | None
+    refunded: bool = False
+
+
+@dataclass(frozen=True)
+class RefundResult:
+    id: str | None
+    status: str
 
 
 def parse_event(data: dict) -> WebhookEvent:
@@ -42,6 +49,7 @@ def parse_event(data: dict) -> WebhookEvent:
         payment_intent_id=obj.get("payment_intent"),
         paid=obj.get("payment_status") == "paid",
         amount_total=obj.get("amount_total"),
+        refunded=obj.get("refunded") is True,
     )
 
 
@@ -51,6 +59,10 @@ class PaymentGateway(Protocol):
     ) -> CheckoutSession: ...
 
     def parse_webhook(self, payload: bytes, signature: str) -> WebhookEvent: ...
+
+    async def refund_payment(
+        self, *, payment_intent_id: str, idempotency_key: str
+    ) -> RefundResult: ...
 
 
 class StripeGateway:
@@ -107,3 +119,21 @@ class StripeGateway:
         except (ValueError, stripe.SignatureVerificationError) as exc:
             raise PaymentGatewayError("Invalid webhook signature") from exc
         return parse_event(json.loads(payload))
+
+    async def refund_payment(
+        self, *, payment_intent_id: str, idempotency_key: str
+    ) -> RefundResult:
+        try:
+            refund = await self._client.v1.refunds.create_async(
+                params={"payment_intent": payment_intent_id},
+                options={"idempotency_key": idempotency_key},
+            )
+        except stripe.InvalidRequestError as exc:
+            if exc.code == "charge_already_refunded":
+                return RefundResult(id=None, status="succeeded")
+            raise PaymentGatewayError(str(exc)) from exc
+        except stripe.StripeError as exc:
+            raise PaymentGatewayError(str(exc)) from exc
+        if refund.status not in ("succeeded", "pending"):
+            raise PaymentGatewayError(f"Refund was not accepted: {refund.status}")
+        return RefundResult(id=refund.id, status=refund.status)

@@ -151,7 +151,7 @@ async def cancel_order(db: AsyncSession, user: User, order_id: int) -> Order:
     return order
 
 
-def _day_start(day: date) -> datetime:
+def day_start(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
@@ -171,9 +171,9 @@ async def list_orders(
     if order_status is not None:
         conditions.append(Order.status == order_status)
     if created_from is not None:
-        conditions.append(Order.created_at >= _day_start(created_from))
+        conditions.append(Order.created_at >= day_start(created_from))
     if created_to is not None:
-        conditions.append(Order.created_at < _day_start(created_to + timedelta(days=1)))
+        conditions.append(Order.created_at < day_start(created_to + timedelta(days=1)))
 
     total = await db.scalar(select(func.count()).select_from(Order).where(*conditions)) or 0
     orders = list(

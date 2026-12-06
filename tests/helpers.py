@@ -2,7 +2,15 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from src.models import Movie, Order, OrderItem, OrderStatus
+from src.models import (
+    Movie,
+    Order,
+    OrderItem,
+    OrderStatus,
+    Payment,
+    PaymentItem,
+    PaymentStatus,
+)
 
 
 async def me_id(client, headers) -> int:
@@ -40,3 +48,33 @@ async def insert_order(
         )
         await session.commit()
         return order.id
+
+
+async def insert_payment(
+    session_maker, user_id, order_id, status=PaymentStatus.SUCCESSFUL,
+    created_at=None, external_id=None, with_items=True,
+) -> int:
+    async with session_maker() as session:
+        order = await session.get(Order, order_id)
+        order_items = list(
+            await session.scalars(
+                select(OrderItem).where(OrderItem.order_id == order_id).order_by(OrderItem.id)
+            )
+        )
+        extra = {"created_at": created_at} if created_at else {}
+        payment = Payment(
+            user_id=user_id,
+            order_id=order_id,
+            status=status,
+            amount=order.total_amount,
+            external_payment_id=external_id or f"pi_{order_id}_{status.value}",
+            **extra,
+        )
+        if with_items:
+            payment.items = [
+                PaymentItem(order_item_id=item.id, price_at_payment=item.price_at_order)
+                for item in order_items
+            ]
+        session.add(payment)
+        await session.commit()
+        return payment.id
