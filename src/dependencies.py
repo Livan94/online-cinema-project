@@ -58,13 +58,18 @@ async def get_optional_user(
     return await get_current_user(credentials, db)
 
 
-def require_role(minimum: UserGroupEnum):
-    async def checker(user: User = Depends(get_current_user)) -> User:
-        if GROUP_RANK[user.group.name] < GROUP_RANK[minimum]:
+class RequireRole:
+    def __init__(self, minimum: UserGroupEnum) -> None:
+        self.minimum = minimum
+
+    async def __call__(self, user: User = Depends(get_current_user)) -> User:
+        if GROUP_RANK[user.group.name] < GROUP_RANK[self.minimum]:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
         return user
 
-    return checker
+
+def require_role(minimum: UserGroupEnum) -> RequireRole:
+    return RequireRole(minimum)
 
 
 def get_payment_gateway() -> PaymentGateway:
