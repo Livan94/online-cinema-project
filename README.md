@@ -126,3 +126,10 @@ Replies also trigger an email to the parent comment author. Comment lists includ
 1. `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`
 2. Put the printed `whsec_...` into `.env` as `STRIPE_WEBHOOK_SECRET` and restart the app.
 3. After a successful test payment the order becomes `paid`, the cart is cleaned and a confirmation email is sent.
+
+
+### Payment history and refunds
+- `GET /api/v1/payments` — my payments (filters: `status`; pagination).
+- `GET /api/v1/admin/payments` — all payments for moderators (`user_id`, `status`, `created_from`, `created_to`).
+- `POST /api/v1/orders/{id}/refund` — full refund of a paid order via Stripe; the order becomes `canceled` and the movies can be bought again.
+- Subscribe the Stripe webhook to `checkout.session.completed`, `checkout.session.expired` and `charge.refunded`.
