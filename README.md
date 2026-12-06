@@ -133,3 +133,9 @@ Replies also trigger an email to the parent comment author. Comment lists includ
 - `GET /api/v1/admin/payments` — all payments for moderators (`user_id`, `status`, `created_from`, `created_to`).
 - `POST /api/v1/orders/{id}/refund` — full refund of a paid order via Stripe; the order becomes `canceled` and the movies can be bought again.
 - Subscribe the Stripe webhook to `checkout.session.completed`, `checkout.session.expired` and `charge.refunded`.
+
+
+## API documentation
+`/docs` (Swagger UI), `/redoc` and `/openapi.json` are available to authenticated users only (any role).
+Open them in a browser and sign in with your account email and password (HTTP Basic),
+or send `Authorization: Bearer <access token>`. Use HTTPS in production.
