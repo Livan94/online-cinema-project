@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from src.models import Cart, CartItem, Order, OrderStatus, Payment, PaymentStatus
+from src.services.payment_gateway import PaymentGatewayError
 from tests.helpers import add_to_cart, insert_order, me_id
 
 URL = "/api/v1/payments/webhook"
@@ -141,8 +142,8 @@ async def test_payment_for_canceled_order_still_marks_it_paid(
     assert await order_status(session_maker, order_id) is OrderStatus.PAID
 
 
-async def test_second_payment_for_paid_order_is_not_recorded(
-    client, movie_ids, user_headers, session_maker
+async def test_second_payment_for_paid_order_is_refunded_not_recorded(
+    client, movie_ids, user_headers, session_maker, payment_gateway
 ):
     order = await pending_order(client, user_headers, movie_ids["Inception"])
     await send(client, event("checkout.session.completed", order["id"]))
@@ -152,6 +153,25 @@ async def test_second_payment_for_paid_order_is_not_recorded(
         event("checkout.session.completed", order["id"], session_id="cs_test_2", pi="pi_test_2"),
     )
 
+    assert len(await payments_of(session_maker, order["id"])) == 1
+    assert payment_gateway.refunds == [
+        {"payment_intent_id": "pi_test_2", "idempotency_key": "duplicate-pi_test_2"}
+    ]
+
+
+async def test_failed_duplicate_refund_asks_stripe_to_retry(
+    client, movie_ids, user_headers, session_maker, payment_gateway
+):
+    order = await pending_order(client, user_headers, movie_ids["Inception"])
+    await send(client, event("checkout.session.completed", order["id"]))
+    payment_gateway.refund_error = PaymentGatewayError("boom")
+
+    response = await send(
+        client,
+        event("checkout.session.completed", order["id"], session_id="cs_test_2", pi="pi_test_2"),
+    )
+
+    assert response.status_code == 502
     assert len(await payments_of(session_maker, order["id"])) == 1
 
 

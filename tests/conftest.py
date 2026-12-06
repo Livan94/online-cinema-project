@@ -24,7 +24,11 @@ from src.models import (
 )
 from src.security.passwords import hash_password
 from src.security import passwords
-from src.services.payment_gateway import CheckoutSession, PaymentGatewayError
+from src.services.payment_gateway import (
+    CheckoutSession,
+    PaymentGatewayError,
+    RefundResult
+)
 from src.services.payment_gateway import parse_event
 
 
@@ -208,12 +212,22 @@ class FakePaymentGateway:
     def __init__(self) -> None:
         self.calls: list[dict] = []
         self.error: Exception | None = None
+        self.refunds: list[dict] = []
+        self.refund_error: Exception | None = None
 
     async def create_checkout_session(self, **kwargs) -> CheckoutSession:
         if self.error:
             raise self.error
         self.calls.append(kwargs)
         return CheckoutSession(id="cs_test_123", url="https://checkout.stripe.test/cs_test_123")
+
+    async def refund_payment(self, *, payment_intent_id: str, idempotency_key: str):
+        if self.refund_error:
+            raise self.refund_error
+        self.refunds.append(
+            {"payment_intent_id": payment_intent_id, "idempotency_key": idempotency_key}
+        )
+        return RefundResult(id="re_test_1", status="succeeded")
 
     def parse_webhook(self, payload: bytes, signature: str):
         if signature != "valid":

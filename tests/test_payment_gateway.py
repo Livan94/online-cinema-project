@@ -8,7 +8,10 @@ import pytest
 import stripe
 
 from src.services.payment_gateway import (
-    CheckoutItem, PaymentGatewayError, StripeGateway,
+    CheckoutItem,
+    PaymentGatewayError,
+    StripeGateway,
+    parse_event,
 )
 
 SECRET = "whsec_test"
@@ -69,7 +72,7 @@ class FakeSessions:
         if self.error:
             raise self.error
         self.params = params
-        return SimpleNamespace(id="cs_test_1", url="https://checkout.stripe.test/cs_test_1")
+        return SimpleNamespace(id="cs_test_1", url="https://stripe.test")
 
 
 def gateway_with(sessions: FakeSessions) -> StripeGateway:
@@ -99,3 +102,73 @@ async def test_stripe_error_becomes_gateway_error():
         await gateway.create_checkout_session(
             order_id=1, user_id=1, customer_email="a@b.com", items=[CheckoutItem("X", 100)]
         )
+
+
+class FakeRefunds:
+    def __init__(self, result=None, error=None) -> None:
+        self.result = result or SimpleNamespace(id="re_test_1", status="succeeded")
+        self.error = error
+        self.params = None
+        self.options = None
+
+    async def create_async(self, params: dict, options: dict | None = None):
+        self.params, self.options = params, options
+        if self.error:
+            raise self.error
+        return self.result
+
+
+def gateway_with_refunds(refunds: FakeRefunds) -> StripeGateway:
+    gateway = make_gateway()
+    gateway._client = SimpleNamespace(v1=SimpleNamespace(refunds=refunds))
+    return gateway
+
+
+async def test_refund_sends_payment_intent_and_idempotency_key():
+    refunds = FakeRefunds()
+
+    result = await gateway_with_refunds(refunds).refund_payment(
+        payment_intent_id="pi_test_1", idempotency_key="key-1"
+    )
+
+    assert (result.id, result.status) == ("re_test_1", "succeeded")
+    assert refunds.params == {"payment_intent": "pi_test_1"}
+    assert refunds.options == {"idempotency_key": "key-1"}
+
+
+async def test_already_refunded_charge_counts_as_success():
+    error = stripe.InvalidRequestError("already refunded", None, code="charge_already_refunded")
+
+    result = await gateway_with_refunds(FakeRefunds(error=error)).refund_payment(
+        payment_intent_id="pi_test_1", idempotency_key="key-1"
+    )
+
+    assert result.status == "succeeded"
+
+
+@pytest.mark.parametrize(
+    "error, result",
+    [
+        (stripe.InvalidRequestError("bad request", None, code="other"), None),
+        (stripe.StripeError("boom"), None),
+        (None, SimpleNamespace(id="re_1", status="failed")),
+    ],
+)
+async def test_refund_failures_become_gateway_errors(error, result):
+    gateway = gateway_with_refunds(FakeRefunds(result=result, error=error))
+    with pytest.raises(PaymentGatewayError):
+        await gateway.refund_payment(payment_intent_id="pi_test_1", idempotency_key="key-1")
+
+
+def test_charge_refunded_event_is_parsed():
+    event = parse_event(
+        {
+            "type": "charge.refunded",
+            "data": {"object": {"id": "ch_1", "payment_intent": "pi_1", "refunded": True}},
+        }
+    )
+    assert (event.type, event.payment_intent_id, event.refunded) == (
+        "charge.refunded",
+        "pi_1",
+        True,
+    )
