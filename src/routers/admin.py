@@ -30,6 +30,7 @@ async def _get_user_or_404(db: AsyncSession, user_id: int) -> User:
     "/{user_id}/group",
     response_model=UserDetailResponse,
     summary="Change a user's group (admin only)",
+    responses={404: {"description": "User not found"}},
 )
 async def change_group(
     user_id: int, data: GroupUpdateRequest, db: AsyncSession = Depends(get_db)
@@ -46,6 +47,7 @@ async def change_group(
     "/{user_id}/activate",
     response_model=UserDetailResponse,
     summary="Activate a user manually (admin only)",
+    responses={404: {"description": "User not found"}},
 )
 async def activate_user(user_id: int, db: AsyncSession = Depends(get_db)) -> UserDetailResponse:
     """Activates the account without an email token and removes its pending token."""

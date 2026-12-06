@@ -49,6 +49,7 @@ async def remove_item(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
+    """Removes one movie from the cart."""
     await service.remove_item(db, user.id, movie_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

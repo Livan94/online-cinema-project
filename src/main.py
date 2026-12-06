@@ -68,10 +68,12 @@ app.include_router(docs_router)
 
 @app.get("/health", tags=["system"])
 async def health_check() -> dict[str, str]:
+    """Liveness check."""
     return {"status": "ok"}
 
 
 @app.get("/health/db", tags=["system"])
 async def health_check_db(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
+    """Checks the database connection."""
     await db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}

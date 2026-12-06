@@ -50,6 +50,7 @@ async def payment_success(session_id: str | None = None) -> MessageResponse:
 
 @router.get("/cancel", response_model=MessageResponse, summary="Checkout cancel redirect")
 async def payment_cancel() -> MessageResponse:
+    """Stripe redirect when the user leaves checkout. The order stays pending."""
     return MessageResponse(message="Payment was canceled. Your order is still pending.")
 
 
