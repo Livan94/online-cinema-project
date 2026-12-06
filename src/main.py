@@ -11,6 +11,7 @@ from src.routers.admin_payments import router as admin_payments_router
 from src.routers.auth import router as auth_router
 from src.routers.cart import router as cart_router
 from src.routers.comments import router as comments_router
+from src.routers.docs import router as docs_router
 from src.routers.favorites import router as favorites_router
 from src.routers.genres import router as genres_counts_router
 from src.routers.interactions import router as interactions_router
@@ -51,10 +52,18 @@ ROUTERS = (
     admin_payments_router,
 )
 
-app = FastAPI(title="Online Cinema API", version="0.1.0")
+app = FastAPI(
+    title="Online Cinema API",
+    version="0.1.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 for router in ROUTERS:
     app.include_router(router, prefix=API_V1_PREFIX)
+
+app.include_router(docs_router)
 
 
 @app.get("/health", tags=["system"])
