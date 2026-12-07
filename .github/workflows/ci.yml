@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: poetry run black --check --diff .
+      - run: poetry run flake8
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: poetry run mypy
+
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cinema
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: online_cinema
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cinema -d online_cinema"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_USER: cinema
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DB: online_cinema
+      POSTGRES_HOST: localhost
+      REDIS_HOST: localhost
+      SECRET_KEY: ci-only-secret-key-never-use-in-production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Check migrations
+        run: |
+          poetry run alembic upgrade head
+          poetry run alembic check
+      - name: Run tests
+        run: >-
+          poetry run pytest --cov=src --cov-report=term-missing
+          --cov-report=xml --cov-fail-under=90
+      - name: Coverage summary
+        if: always()
+        run: poetry run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-xml
+          path: coverage.xml

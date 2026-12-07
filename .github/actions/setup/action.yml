@@ -1,0 +1,14 @@
+name: Set up Python and Poetry
+description: Install Poetry, Python 3.12 and the project dependencies
+
+runs:
+  using: composite
+  steps:
+    - run: pipx install poetry
+      shell: bash
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: poetry
+    - run: poetry install --no-root
+      shell: bash
