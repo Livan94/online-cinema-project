@@ -102,7 +102,7 @@ async def handle_checkout_completed(
     db.add(payment)
     order.status = OrderStatus.PAID
     await remove_movies_from_cart(db, order.user_id, [item.movie_id for item, _ in rows])
-    user = await db.get(User, order.user_id)
+    user = await db.get_one(User, order.user_id)
     paid = PaidOrder(user.email, order.id, amount, [name for _, name in rows])
     try:
         await db.commit()

@@ -117,7 +117,8 @@ async def list_comments(
             .order_by(Comment.created_at.asc(), Comment.id.asc())
         )
         for reply in replies:
-            replies_by_parent[reply.parent_id].append(reply)
+            if reply.parent_id is not None:
+                replies_by_parent[reply.parent_id].append(reply)
 
     all_ids = [c.id for c in comments] + [r.id for rs in replies_by_parent.values() for r in rs]
     likes: dict[int, int] = {}

@@ -174,3 +174,16 @@ def test_charge_refunded_event_is_parsed():
         "pi_1",
         True,
     )
+
+
+async def test_checkout_session_without_url_is_an_error():
+    class NoUrlSessions:
+        async def create_async(self, params: dict):
+            return SimpleNamespace(id="cs_test_1", url=None)
+
+    gateway = gateway_with(NoUrlSessions())
+
+    with pytest.raises(PaymentGatewayError):
+        await gateway.create_checkout_session(
+            order_id=1, user_id=1, customer_email="a@b.com", items=[CheckoutItem("X", 100)]
+        )

@@ -37,7 +37,7 @@ async def change_group(
 ) -> UserDetailResponse:
     """Moves the user to USER, MODERATOR or ADMIN."""
     user = await _get_user_or_404(db, user_id)
-    group = await db.scalar(select(UserGroup).where(UserGroup.name == data.group))
+    group = (await db.scalars(select(UserGroup).where(UserGroup.name == data.group))).one()
     user.group = group
     await db.commit()
     return UserDetailResponse.from_user(user)

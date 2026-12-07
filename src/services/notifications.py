@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Notification, User
 from src.schemas.notifications import NotificationListParams, NotificationListResponse
+from src.services.db_utils import rows_affected
 
 
 async def list_notifications(
@@ -50,7 +51,7 @@ async def mark_read(db: AsyncSession, user: User, notification_id: int) -> None:
         .where(Notification.id == notification_id, Notification.user_id == user.id)
         .values(is_read=True)
     )
-    if result.rowcount == 0:
+    if rows_affected(result) == 0:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Notification not found")
     await db.commit()
 
