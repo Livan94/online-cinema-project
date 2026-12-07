@@ -18,7 +18,9 @@ async def get_reset_token(session_maker) -> str:
         return await session.scalar(select(PasswordResetToken.token))
 
 
-async def test_login_returns_token_pair_and_stores_refresh_token(client, create_user, session_maker):
+async def test_login_returns_token_pair_and_stores_refresh_token(
+    client, create_user, session_maker
+):
     await create_user()
     response = await login(client)
 
@@ -105,7 +107,9 @@ async def test_change_password_success(client, create_user, auth_headers):
     assert (await login(client, password="N3w!Passw0rd")).status_code == 200
 
 
-async def test_change_password_with_wrong_old_password_returns_400(client, create_user, auth_headers):
+async def test_change_password_with_wrong_old_password_returns_400(
+    client, create_user, auth_headers
+):
     await create_user()
     response = await client.post(
         f"{BASE}/password/change",
@@ -115,7 +119,9 @@ async def test_change_password_with_wrong_old_password_returns_400(client, creat
     assert response.status_code == 400
 
 
-async def test_change_password_with_weak_new_password_returns_422(client, create_user, auth_headers):
+async def test_change_password_with_weak_new_password_returns_422(
+    client, create_user, auth_headers
+):
     await create_user()
     response = await client.post(
         f"{BASE}/password/change",
@@ -140,7 +146,9 @@ async def test_change_password_revokes_refresh_tokens(client, create_user):
     assert response.status_code == 401
 
 
-async def test_forgot_password_sends_email_to_active_user(client, create_user, sent_emails, session_maker):
+async def test_forgot_password_sends_email_to_active_user(
+    client, create_user, sent_emails, session_maker
+):
     await create_user()
     response = await client.post(f"{BASE}/password/forgot", json={"email": "user@example.com"})
 
@@ -149,7 +157,9 @@ async def test_forgot_password_sends_email_to_active_user(client, create_user, s
     assert await get_reset_token(session_maker) in sent_emails[0][2]
 
 
-@pytest.mark.parametrize("email, active", [("ghost@example.com", True), ("user@example.com", False)])
+@pytest.mark.parametrize(
+    "email, active", [("ghost@example.com", True), ("user@example.com", False)]
+)
 async def test_forgot_password_sends_nothing_for_unknown_or_inactive(
     client, create_user, sent_emails, email, active
 ):

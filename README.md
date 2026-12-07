@@ -139,3 +139,6 @@ Replies also trigger an email to the parent comment author. Comment lists includ
 `/docs` (Swagger UI), `/redoc` and `/openapi.json` are available to authenticated users only (any role).
 Open them in a browser and sign in with your account email and password (HTTP Basic),
 or send `Authorization: Bearer <access token>`. Use HTTPS in production.
+
+
+![CI](https://github.com/Livan94/online-cinema-project/actions/workflows/ci.yml/badge.svg)

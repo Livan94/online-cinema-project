@@ -54,7 +54,8 @@ async def get_rating(
     user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> RatingSummary:
-    """Public. Average of user ratings (1-10) and their count; `my_score` for an authorized caller."""
+    """Public. Average of user ratings (1-10) and their count;
+    `my_score` for an authorized caller."""
     return await service.get_rating_summary(db, movie_id, user)
 
 

@@ -168,9 +168,7 @@ async def test_force_deleting_movie_removes_it_from_carts(
     assert (await client.get(CART_URL, headers=user_headers)).json()["items_count"] == 0
 
 
-async def test_movie_not_in_any_cart_is_deleted_without_force(
-    client, movie_ids, moderator_headers
-):
+async def test_movie_not_in_any_cart_is_deleted_without_force(client, movie_ids, moderator_headers):
     response = await client.delete(
         f"/api/v1/movies/{movie_ids['Inception']}", headers=moderator_headers
     )

@@ -11,7 +11,7 @@ from src.models import (
     CartItem,
     Order,
     OrderItem,
-    OrderStatus
+    OrderStatus,
 )
 from src.schemas.movies import MovieCreate, MovieUpdate
 from src.services.db_utils import commit_or_conflict

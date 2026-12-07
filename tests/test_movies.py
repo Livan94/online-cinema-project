@@ -164,7 +164,9 @@ async def test_delete_unknown_movie_returns_404(client, moderator_headers):
     assert (await client.delete(f"{BASE}/999", headers=moderator_headers)).status_code == 404
 
 
-async def test_regular_user_cannot_delete_movie(client, create_user, auth_headers, moderator_headers, refs):
+async def test_regular_user_cannot_delete_movie(
+    client, create_user, auth_headers, moderator_headers, refs
+):
     movie_id = (await create_movie(client, moderator_headers, refs)).json()["id"]
     await create_user()
 

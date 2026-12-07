@@ -12,7 +12,9 @@ from src.services.db_utils import commit_or_conflict
 ReferenceModel = type[Genre] | type[Star] | type[Director] | type[Certification]
 
 
-def create_reference_router(model: ReferenceModel, *, prefix: str, tag: str, label: str) -> APIRouter:
+def create_reference_router(
+    model: ReferenceModel, *, prefix: str, tag: str, label: str
+) -> APIRouter:
     router = APIRouter(prefix=prefix, tags=[tag])
     moderator_only = [Depends(require_role(UserGroupEnum.MODERATOR))]
     exists_detail = f"A {label} with this name already exists"

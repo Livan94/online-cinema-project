@@ -56,7 +56,8 @@ async def test_user_sees_own_payments_newest_first(client, seeded_payments, user
 
     canceled, successful = body["items"]
     assert [canceled["id"], successful["id"]] == [
-        seeded_payments["canceled"], seeded_payments["successful"],
+        seeded_payments["canceled"],
+        seeded_payments["successful"],
     ]
     assert canceled["status"] == "canceled"
     assert Decimal(canceled["amount"]) == Decimal("12.50")
@@ -92,7 +93,9 @@ async def test_invalid_payment_query_returns_422(client, user_headers, params):
 async def test_moderator_sees_all_payments(client, seeded_payments, moderator_headers):
     ids = await payment_ids(client, ADMIN_URL, moderator_headers)
     assert ids == [
-        seeded_payments["canceled"], seeded_payments["refunded"], seeded_payments["successful"],
+        seeded_payments["canceled"],
+        seeded_payments["refunded"],
+        seeded_payments["successful"],
     ]
 
 

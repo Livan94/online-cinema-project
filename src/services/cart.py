@@ -9,7 +9,7 @@ from sqlalchemy.orm import lazyload
 from src.models import Cart, CartItem, Movie
 from src.schemas.cart import CartItemResponse, CartResponse
 from src.schemas.movies import NamedResponse
-from src.services.db_utils import commit_or_conflict
+from src.services.db_utils import commit_or_conflict, rows_affected
 from src.services.interactions import ensure_movie_exists
 from src.services.orders import has_purchased
 
@@ -64,7 +64,7 @@ async def remove_item(db: AsyncSession, user_id: int, movie_id: int) -> None:
             CartItem.cart_id == _cart_id_of(user_id), CartItem.movie_id == movie_id
         )
     )
-    if result.rowcount == 0:
+    if rows_affected(result) == 0:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Movie is not in the cart")
     await db.commit()
 

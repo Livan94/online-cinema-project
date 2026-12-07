@@ -38,17 +38,13 @@ async def get_reaction_summary(
     return ReactionSummary(likes=likes, dislikes=dislikes, my_reaction=my_reaction)
 
 
-async def set_reaction(
-    db: AsyncSession, movie_id: int, user: User, reaction: ReactionType
-) -> None:
+async def set_reaction(db: AsyncSession, movie_id: int, user: User, reaction: ReactionType) -> None:
     await ensure_movie_exists(db, movie_id)
     is_like = reaction is ReactionType.LIKE
     statement = (
         pg_insert(MovieReaction)
         .values(user_id=user.id, movie_id=movie_id, is_like=is_like)
-        .on_conflict_do_update(
-            index_elements=["user_id", "movie_id"], set_={"is_like": is_like}
-        )
+        .on_conflict_do_update(index_elements=["user_id", "movie_id"], set_={"is_like": is_like})
     )
     await db.execute(statement)
     await db.commit()
@@ -105,8 +101,6 @@ async def set_rating(db: AsyncSession, movie_id: int, user: User, score: int) ->
 async def remove_rating(db: AsyncSession, movie_id: int, user: User) -> None:
     await ensure_movie_exists(db, movie_id)
     await db.execute(
-        delete(MovieRating).where(
-            MovieRating.movie_id == movie_id, MovieRating.user_id == user.id
-        )
+        delete(MovieRating).where(MovieRating.movie_id == movie_id, MovieRating.user_id == user.id)
     )
     await db.commit()
