@@ -25,7 +25,9 @@ async def test_reply_creates_notification_for_comment_author(
     assert item["type"] == "reply"
     assert item["actor_id"] == await user_id(client, other_headers)
     assert (item["movie_id"], item["comment_id"], item["reply_id"]) == (
-        movie_id, parent["id"], reply["id"],
+        movie_id,
+        parent["id"],
+        reply["id"],
     )
     assert item["is_read"] is False
 

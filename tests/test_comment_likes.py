@@ -17,7 +17,9 @@ async def test_like_returns_summary(client, movie_ids, user_headers, other_heade
     assert response.json() == {"likes_count": 1, "liked_by_me": True}
 
 
-async def test_liking_twice_counts_once(client, movie_ids, user_headers, other_headers, write_comment):
+async def test_liking_twice_counts_once(
+    client, movie_ids, user_headers, other_headers, write_comment
+):
     comment = await write_comment(user_headers, movie_ids["Inception"])
     await client.put(LIKE_URL.format(comment["id"]), headers=other_headers)
 
@@ -69,9 +71,9 @@ async def test_comment_list_shows_likes_and_personal_state(
     await client.put(LIKE_URL.format(reply["id"]), headers=user_headers)
 
     anonymous = (await client.get(COMMENTS_URL.format(movie_id))).json()["items"][0]
-    as_other = (
-        await client.get(COMMENTS_URL.format(movie_id), headers=other_headers)
-    ).json()["items"][0]
+    as_other = (await client.get(COMMENTS_URL.format(movie_id), headers=other_headers)).json()[
+        "items"
+    ][0]
 
     assert (anonymous["likes_count"], anonymous["liked_by_me"]) == (1, False)
     assert anonymous["replies"][0]["likes_count"] == 1

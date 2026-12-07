@@ -1,7 +1,7 @@
 import pytest
 
-
 EXPLICIT_PUBLIC_401 = {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/refresh")}
+
 
 @pytest.fixture
 async def schema(client, user_headers) -> dict:

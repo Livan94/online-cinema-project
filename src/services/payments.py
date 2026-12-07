@@ -11,7 +11,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import (
-    Movie, Order, OrderItem, OrderStatus, Payment, PaymentItem, PaymentStatus, User,
+    Movie,
+    Order,
+    OrderItem,
+    OrderStatus,
+    Payment,
+    PaymentItem,
+    PaymentStatus,
+    User,
 )
 from src.schemas.payments import PaymentItemResponse, PaymentListResponse, PaymentResponse
 from src.services.cart import remove_movies_from_cart
@@ -58,7 +65,8 @@ async def handle_checkout_completed(
     if order.status is OrderStatus.PAID:
         logger.warning(
             "Order %s is already paid; refunding duplicate payment %s",
-            order.id, event.payment_intent_id,
+            order.id,
+            event.payment_intent_id,
         )
         await db.rollback()
         await gateway.refund_payment(
@@ -77,7 +85,9 @@ async def handle_checkout_completed(
     ).all()
     amount = _amount(event, order.total_amount)
     if amount != order.total_amount:
-        logger.warning("Order %s total %s differs from paid %s", order.id, order.total_amount, amount)
+        logger.warning(
+            "Order %s total %s differs from paid %s", order.id, order.total_amount, amount
+        )
 
     payment = Payment(
         user_id=order.user_id,
@@ -87,8 +97,7 @@ async def handle_checkout_completed(
         external_payment_id=event.payment_intent_id,
     )
     payment.items = [
-        PaymentItem(order_item_id=item.id, price_at_payment=item.price_at_order)
-        for item, _ in rows
+        PaymentItem(order_item_id=item.id, price_at_payment=item.price_at_order) for item, _ in rows
     ]
     db.add(payment)
     order.status = OrderStatus.PAID
@@ -128,9 +137,7 @@ async def handle_checkout_expired(db: AsyncSession, event: WebhookEvent) -> None
 
 async def _mark_refunded(db: AsyncSession, payment_intent_id: str) -> None:
     payment = await db.scalar(
-        select(Payment)
-        .where(Payment.external_payment_id == payment_intent_id)
-        .with_for_update()
+        select(Payment).where(Payment.external_payment_id == payment_intent_id).with_for_update()
     )
     if payment is None or payment.status is not PaymentStatus.SUCCESSFUL:
         return
@@ -194,9 +201,7 @@ async def build_payment_responses(
     if not payments:
         return []
     rows = await db.execute(
-        select(
-            PaymentItem.payment_id, OrderItem.movie_id, Movie.name, PaymentItem.price_at_payment
-        )
+        select(PaymentItem.payment_id, OrderItem.movie_id, Movie.name, PaymentItem.price_at_payment)
         .join(OrderItem, OrderItem.id == PaymentItem.order_item_id)
         .join(Movie, Movie.id == OrderItem.movie_id)
         .where(PaymentItem.payment_id.in_([payment.id for payment in payments]))

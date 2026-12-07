@@ -94,9 +94,7 @@ async def update_movie(
 )
 async def delete_movie(
     movie_id: int,
-    force: bool = Query(
-        default=False, description="Delete even if the movie is in users' carts"
-    ),
+    force: bool = Query(default=False, description="Delete even if the movie is in users' carts"),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """If users have the movie in their carts, the first call returns 409 with the number

@@ -11,14 +11,14 @@ async def test_admin_can_change_user_group(client, create_user, auth_headers, se
     target = await create_user("target@example.com")
 
     response = await client.patch(
-        f"{BASE}/{target.id}/group", json={"group": "MODERATOR"}, headers=await auth_headers("admin@example.com")
+        f"{BASE}/{target.id}/group",
+        json={"group": "MODERATOR"},
+        headers=await auth_headers("admin@example.com"),
     )
 
     assert response.status_code == 200
     assert response.json()["group"] == "MODERATOR"
-    me = await client.get(
-        "/api/v1/auth/me", headers=await auth_headers("target@example.com")
-    )
+    me = await client.get("/api/v1/auth/me", headers=await auth_headers("target@example.com"))
     assert me.json()["group"] == "MODERATOR"
 
 
@@ -26,7 +26,9 @@ async def test_change_group_with_invalid_value_returns_422(client, create_user, 
     await create_user("admin@example.com", group=UserGroupEnum.ADMIN)
     target = await create_user("target@example.com")
     response = await client.patch(
-        f"{BASE}/{target.id}/group", json={"group": "ROOT"}, headers=await auth_headers("admin@example.com")
+        f"{BASE}/{target.id}/group",
+        json={"group": "ROOT"},
+        headers=await auth_headers("admin@example.com"),
     )
     assert response.status_code == 422
 
@@ -46,7 +48,9 @@ async def test_admin_can_activate_user_manually(client, create_user, auth_header
 
 async def test_unknown_user_returns_404(client, create_user, auth_headers):
     await create_user("admin@example.com", group=UserGroupEnum.ADMIN)
-    response = await client.post(f"{BASE}/9999/activate", headers=await auth_headers("admin@example.com"))
+    response = await client.post(
+        f"{BASE}/9999/activate", headers=await auth_headers("admin@example.com")
+    )
     assert response.status_code == 404
 
 

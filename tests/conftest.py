@@ -24,13 +24,8 @@ from src.models import (
 )
 from src.security.passwords import hash_password
 from src.security import passwords
-from src.services.payment_gateway import (
-    CheckoutSession,
-    PaymentGatewayError,
-    RefundResult
-)
+from src.services.payment_gateway import CheckoutSession, PaymentGatewayError, RefundResult
 from src.services.payment_gateway import parse_event
-
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
 
@@ -41,7 +36,9 @@ def _db_url(database: str):
 
 @pytest.fixture(scope="session")
 async def engine():
-    admin = create_async_engine(_db_url("postgres"), isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    admin = create_async_engine(
+        _db_url("postgres"), isolation_level="AUTOCOMMIT", poolclass=NullPool
+    )
     async with admin.connect() as conn:
         await conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}" WITH (FORCE)'))
         await conn.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
@@ -113,8 +110,12 @@ def create_user(session_maker):
 
 @pytest.fixture
 def auth_headers(client):
-    async def _login(email: str = "user@example.com", password: str = "Str0ng!Pass") -> dict[str, str]:
-        response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    async def _login(
+        email: str = "user@example.com", password: str = "Str0ng!Pass"
+    ) -> dict[str, str]:
+        response = await client.post(
+            "/api/v1/auth/login", json={"email": email, "password": password}
+        )
         assert response.status_code == 200
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
@@ -136,24 +137,56 @@ async def catalog(session_maker) -> dict[str, int]:
 
     movies = [
         Movie(
-            name="Inception", year=2010, time=148, imdb=8.8, votes=2_500_000,
-            description="A thief who steals secrets through dreams.", price=Decimal("9.99"),
-            certification=pg13, genres=[scifi], directors=[nolan], stars=[dicaprio],
+            name="Inception",
+            year=2010,
+            time=148,
+            imdb=8.8,
+            votes=2_500_000,
+            description="A thief who steals secrets through dreams.",
+            price=Decimal("9.99"),
+            certification=pg13,
+            genres=[scifi],
+            directors=[nolan],
+            stars=[dicaprio],
         ),
         Movie(
-            name="Interstellar", year=2014, time=169, imdb=8.7, votes=2_000_000,
-            description="Explorers travel through a wormhole in space.", price=Decimal("12.50"),
-            certification=pg13, genres=[scifi, drama], directors=[nolan], stars=[],
+            name="Interstellar",
+            year=2014,
+            time=169,
+            imdb=8.7,
+            votes=2_000_000,
+            description="Explorers travel through a wormhole in space.",
+            price=Decimal("12.50"),
+            certification=pg13,
+            genres=[scifi, drama],
+            directors=[nolan],
+            stars=[],
         ),
         Movie(
-            name="Pulp Fiction", year=1994, time=154, imdb=8.9, votes=2_100_000,
-            description="Intertwined crime stories in Los Angeles.", price=Decimal("7.00"),
-            certification=rated_r, genres=[drama], directors=[tarantino], stars=[pitt],
+            name="Pulp Fiction",
+            year=1994,
+            time=154,
+            imdb=8.9,
+            votes=2_100_000,
+            description="Intertwined crime stories in Los Angeles.",
+            price=Decimal("7.00"),
+            certification=rated_r,
+            genres=[drama],
+            directors=[tarantino],
+            stars=[pitt],
         ),
         Movie(
-            name="Once Upon a Time in Hollywood", year=2019, time=161, imdb=7.6, votes=800_000,
-            description="An actor and his stunt double in 1969.", price=Decimal("11.00"),
-            certification=rated_r, genres=[drama], directors=[tarantino], stars=[dicaprio, pitt],
+            name="Once Upon a Time in Hollywood",
+            year=2019,
+            time=161,
+            imdb=7.6,
+            votes=800_000,
+            description="An actor and his stunt double in 1969.",
+            price=Decimal("11.00"),
+            certification=rated_r,
+            genres=[drama],
+            directors=[tarantino],
+            stars=[dicaprio, pitt],
         ),
     ]
     async with session_maker() as session:
@@ -161,8 +194,14 @@ async def catalog(session_maker) -> dict[str, int]:
         await session.commit()
 
     return {
-        "scifi": scifi.id, "drama": drama.id, "nolan": nolan.id, "tarantino": tarantino.id,
-        "dicaprio": dicaprio.id, "pitt": pitt.id, "pg13": pg13.id, "r": rated_r.id,
+        "scifi": scifi.id,
+        "drama": drama.id,
+        "nolan": nolan.id,
+        "tarantino": tarantino.id,
+        "dicaprio": dicaprio.id,
+        "pitt": pitt.id,
+        "pg13": pg13.id,
+        "r": rated_r.id,
     }
 
 

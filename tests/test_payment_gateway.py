@@ -77,7 +77,9 @@ class FakeSessions:
 
 def gateway_with(sessions: FakeSessions) -> StripeGateway:
     gateway = make_gateway()
-    gateway._client = SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=sessions)))
+    gateway._client = SimpleNamespace(
+        v1=SimpleNamespace(checkout=SimpleNamespace(sessions=sessions))
+    )
     return gateway
 
 

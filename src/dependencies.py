@@ -18,7 +18,6 @@ from src.tasks.email import queue_email
 from src.config import settings
 from src.services.payment_gateway import PaymentGateway, StripeGateway
 
-
 bearer_scheme = HTTPBearer()
 basic_scheme = HTTPBasic(auto_error=False)
 optional_bearer_scheme = HTTPBearer(auto_error=False)
@@ -48,9 +47,7 @@ async def get_current_user(
     except InvalidTokenError:
         raise unauthorized
 
-    user = await db.scalar(
-        select(User).where(User.id == user_id).options(selectinload(User.group))
-    )
+    user = await db.scalar(select(User).where(User.id == user_id).options(selectinload(User.group)))
     if user is None or not user.is_active:
         raise unauthorized
     return user

@@ -68,9 +68,7 @@ async def create_comment(
                 "Replies to replies are not supported; reply to the top-level comment",
             )
 
-    comment = Comment(
-        movie_id=movie_id, user_id=user.id, parent_id=data.parent_id, text=data.text
-    )
+    comment = Comment(movie_id=movie_id, user_id=user.id, parent_id=data.parent_id, text=data.text)
     db.add(comment)
 
     notified_user = None

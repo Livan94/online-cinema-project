@@ -133,9 +133,7 @@ async def test_can_place_order_again_after_cancel(client, movie_ids, user_header
     assert response.json()["id"] != first["id"]
 
 
-async def test_other_users_can_order_the_same_movie(
-    client, movie_ids, user_headers, other_headers
-):
+async def test_other_users_can_order_the_same_movie(client, movie_ids, user_headers, other_headers):
     await add_to_cart(client, user_headers, movie_ids["Inception"])
     await add_to_cart(client, other_headers, movie_ids["Inception"])
 
@@ -150,8 +148,12 @@ async def test_list_orders_newest_first_with_filters(client, movie_ids, user_hea
     second = (await place_order(client, user_headers)).json()
 
     body = (await client.get(ORDERS_URL, headers=user_headers)).json()
-    pending = (await client.get(ORDERS_URL, params={"status": "pending"}, headers=user_headers)).json()
-    paged = (await client.get(ORDERS_URL, params={"page_size": 1, "page": 2}, headers=user_headers)).json()
+    pending = (
+        await client.get(ORDERS_URL, params={"status": "pending"}, headers=user_headers)
+    ).json()
+    paged = (
+        await client.get(ORDERS_URL, params={"page_size": 1, "page": 2}, headers=user_headers)
+    ).json()
 
     assert [o["id"] for o in body["items"]] == [second["id"], first["id"]]
     assert body["items"][0]["items"][0]["name"] == "Inception"
@@ -164,8 +166,12 @@ async def test_orders_are_private(client, movie_ids, user_headers, other_headers
     order = (await place_order(client, user_headers)).json()
 
     assert (await client.get(ORDERS_URL, headers=other_headers)).json()["total"] == 0
-    assert (await client.get(f"{ORDERS_URL}/{order['id']}", headers=other_headers)).status_code == 404
-    assert (await client.post(f"{ORDERS_URL}/{order['id']}/cancel", headers=other_headers)).status_code == 404
+    assert (
+        await client.get(f"{ORDERS_URL}/{order['id']}", headers=other_headers)
+    ).status_code == 404
+    assert (
+        await client.post(f"{ORDERS_URL}/{order['id']}/cancel", headers=other_headers)
+    ).status_code == 404
 
 
 async def test_unknown_order_returns_404(client, user_headers):

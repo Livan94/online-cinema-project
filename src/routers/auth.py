@@ -54,9 +54,7 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
     refresh_token = create_refresh_token(user.id)
     db.add(RefreshToken(user_id=user.id, token=refresh_token, expires_at=refresh_token_expiry()))
     await db.commit()
-    return TokenPairResponse(
-        access_token=create_access_token(user.id), refresh_token=refresh_token
-    )
+    return TokenPairResponse(access_token=create_access_token(user.id), refresh_token=refresh_token)
 
 
 @router.post(

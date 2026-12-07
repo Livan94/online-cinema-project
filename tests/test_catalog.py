@@ -2,6 +2,7 @@ import pytest
 
 BASE = "/api/v1/movies"
 
+
 async def list_names(client, **params) -> list[str]:
     response = await client.get(BASE, params=params)
     assert response.status_code == 200, response.text
@@ -68,11 +69,31 @@ async def test_relation_filters(client, catalog, param, key, expected):
 @pytest.mark.parametrize(
     "sort_by, order, expected",
     [
-        ("price", "asc", ["Pulp Fiction", "Inception", "Once Upon a Time in Hollywood", "Interstellar"]),
-        ("price", "desc", ["Interstellar", "Once Upon a Time in Hollywood", "Inception", "Pulp Fiction"]),
-        ("year", "desc", ["Once Upon a Time in Hollywood", "Interstellar", "Inception", "Pulp Fiction"]),
-        ("votes", "desc", ["Inception", "Pulp Fiction", "Interstellar", "Once Upon a Time in Hollywood"]),
-        ("name", "asc", ["Inception", "Interstellar", "Once Upon a Time in Hollywood", "Pulp Fiction"]),
+        (
+            "price",
+            "asc",
+            ["Pulp Fiction", "Inception", "Once Upon a Time in Hollywood", "Interstellar"],
+        ),
+        (
+            "price",
+            "desc",
+            ["Interstellar", "Once Upon a Time in Hollywood", "Inception", "Pulp Fiction"],
+        ),
+        (
+            "year",
+            "desc",
+            ["Once Upon a Time in Hollywood", "Interstellar", "Inception", "Pulp Fiction"],
+        ),
+        (
+            "votes",
+            "desc",
+            ["Inception", "Pulp Fiction", "Interstellar", "Once Upon a Time in Hollywood"],
+        ),
+        (
+            "name",
+            "asc",
+            ["Inception", "Interstellar", "Once Upon a Time in Hollywood", "Pulp Fiction"],
+        ),
     ],
 )
 async def test_sorting(client, catalog, sort_by, order, expected):

@@ -67,7 +67,8 @@ async def test_refund_cancels_order_and_marks_payment_refunded(
         {"payment_intent_id": "pi_test_1", "idempotency_key": f"refund-payment-{payment_id}"}
     ]
     assert await states(session_maker, order_id, payment_id) == (
-        OrderStatus.CANCELED, PaymentStatus.REFUNDED,
+        OrderStatus.CANCELED,
+        PaymentStatus.REFUNDED,
     )
 
 
@@ -131,7 +132,8 @@ async def test_gateway_error_keeps_order_paid(
 
     assert response.status_code == 502
     assert await states(session_maker, order_id, payment_id) == (
-        OrderStatus.PAID, PaymentStatus.SUCCESSFUL,
+        OrderStatus.PAID,
+        PaymentStatus.SUCCESSFUL,
     )
 
 
@@ -158,7 +160,8 @@ async def test_refund_made_in_stripe_dashboard_is_synced_by_webhook(
     assert (await send_webhook(client, charge_refunded("pi_test_1"))).status_code == 200
 
     assert await states(session_maker, order_id, payment_id) == (
-        OrderStatus.CANCELED, PaymentStatus.REFUNDED,
+        OrderStatus.CANCELED,
+        PaymentStatus.REFUNDED,
     )
 
 
@@ -174,5 +177,6 @@ async def test_partial_or_unknown_refund_events_are_ignored(
 
     assert unknown.status_code == 200
     assert await states(session_maker, order_id, payment_id) == (
-        OrderStatus.PAID, PaymentStatus.SUCCESSFUL,
+        OrderStatus.PAID,
+        PaymentStatus.SUCCESSFUL,
     )

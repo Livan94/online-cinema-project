@@ -120,9 +120,7 @@ class StripeGateway:
             raise PaymentGatewayError("Invalid webhook signature") from exc
         return parse_event(json.loads(payload))
 
-    async def refund_payment(
-        self, *, payment_intent_id: str, idempotency_key: str
-    ) -> RefundResult:
+    async def refund_payment(self, *, payment_intent_id: str, idempotency_key: str) -> RefundResult:
         try:
             refund = await self._client.v1.refunds.create_async(
                 params={"payment_intent": payment_intent_id},

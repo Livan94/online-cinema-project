@@ -36,7 +36,9 @@ async def test_changing_reaction_replaces_previous_one(client, movie_id, user_he
     assert response.json() == {"likes": 0, "dislikes": 1, "my_reaction": "dislike"}
 
 
-async def test_reactions_of_different_users_are_counted(client, movie_id, user_headers, other_headers):
+async def test_reactions_of_different_users_are_counted(
+    client, movie_id, user_headers, other_headers
+):
     await client.put(reaction_url(movie_id), json={"reaction": "like"}, headers=user_headers)
     await client.put(reaction_url(movie_id), json={"reaction": "dislike"}, headers=other_headers)
 

@@ -51,7 +51,9 @@ async def test_register_weak_password_returns_422(client):
 
 
 async def test_register_invalid_email_returns_422(client):
-    response = await client.post(f"{BASE_URL}/register", json={**CREDENTIALS, "email": "not-an-email"})
+    response = await client.post(
+        f"{BASE_URL}/register", json={**CREDENTIALS, "email": "not-an-email"}
+    )
     assert response.status_code == 422
 
 
@@ -59,7 +61,9 @@ async def test_activate_account_success(client, session_maker):
     await register(client)
     user = await get_user(session_maker, "user@example.com")
 
-    response = await client.post(f"{BASE_URL}/activate", json={"token": user.activation_token.token})
+    response = await client.post(
+        f"{BASE_URL}/activate", json={"token": user.activation_token.token}
+    )
 
     assert response.status_code == 200
     user = await get_user(session_maker, "user@example.com")
@@ -90,7 +94,9 @@ async def test_resend_activation_issues_new_token(client, session_maker, sent_em
     await register(client)
     old_token = (await get_user(session_maker, "user@example.com")).activation_token.token
 
-    response = await client.post(f"{BASE_URL}/activation/resend", json={"email": "user@example.com"})
+    response = await client.post(
+        f"{BASE_URL}/activation/resend", json={"email": "user@example.com"}
+    )
 
     assert response.status_code == 200
     new_token = (await get_user(session_maker, "user@example.com")).activation_token.token
@@ -100,7 +106,9 @@ async def test_resend_activation_issues_new_token(client, session_maker, sent_em
 
 
 async def test_resend_for_unknown_email_sends_nothing(client, sent_emails):
-    response = await client.post(f"{BASE_URL}/activation/resend", json={"email": "ghost@example.com"})
+    response = await client.post(
+        f"{BASE_URL}/activation/resend", json={"email": "ghost@example.com"}
+    )
     assert response.status_code == 200
     assert sent_emails == []
 
@@ -111,7 +119,9 @@ async def test_resend_for_active_user_sends_nothing(client, session_maker, sent_
     await client.post(f"{BASE_URL}/activate", json={"token": token})
     sent_emails.clear()
 
-    response = await client.post(f"{BASE_URL}/activation/resend", json={"email": "user@example.com"})
+    response = await client.post(
+        f"{BASE_URL}/activation/resend", json={"email": "user@example.com"}
+    )
 
     assert response.status_code == 200
     assert sent_emails == []

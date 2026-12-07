@@ -116,4 +116,6 @@ async def resend_activation(
         subject, body = build_activation_email(token)
         background_tasks.add_task(send_email, user.email, subject, body)
 
-    return MessageResponse(message="If the account exists and is inactive, a new token has been sent")
+    return MessageResponse(
+        message="If the account exists and is inactive, a new token has been sent"
+    )
