@@ -110,3 +110,63 @@ jobs:
           build-args: POETRY_INSTALL_ARGS=--without dev
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to server
+    needs: build-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy compose and Caddy config
+        run: |
+          scp -i ~/.ssh/deploy_key docker-compose.prod.yml Caddyfile \
+            "$SSH_USER@$SSH_HOST:/opt/cinema/"
+
+      - name: Log in to GHCR on the server
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+
+      - name: Deploy
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}"
+          ssh -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" "APP_IMAGE='$IMAGE' bash -s" <<'EOF'
+          set -euo pipefail
+          cd /opt/cinema
+          export APP_IMAGE
+          docker compose -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.prod.yml up -d --remove-orphans
+          docker image prune -f
+          EOF
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 \
+            --retry-connrefused "http://$SSH_HOST/health"
+
+      - name: Log out of GHCR on the server
+        if: always()
+        run: ssh -i ~/.ssh/deploy_key "$SSH_USER@$SSH_HOST" "docker logout ghcr.io"
