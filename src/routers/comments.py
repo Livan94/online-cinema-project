@@ -103,6 +103,7 @@ async def unlike_comment(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CommentLikeSummary:
+    """Removes the caller's like from a comment."""
     await likes_service.unlike_comment(db, user, comment_id)
     return await likes_service.get_like_summary(db, user, comment_id)
 

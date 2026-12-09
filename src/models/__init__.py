@@ -8,13 +8,7 @@ from src.models.accounts import (
     UserGroupEnum,
     UserProfile,
 )
-from src.models.movies import (
-    Certification,
-    Director,
-    Genre,
-    Movie,
-    Star
-)
+from src.models.movies import Certification, Director, Genre, Movie, Star
 from src.models.interactions import (
     Comment,
     MovieRating,

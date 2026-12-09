@@ -10,8 +10,14 @@ from tests.helpers import add_to_cart, insert_order, me_id
 URL = "/api/v1/payments/webhook"
 
 
-def event(type_, order_id, session_id="cs_test_1", pi="pi_test_1",
-          payment_status="paid", amount_total=None) -> dict:
+def event(
+    type_,
+    order_id,
+    session_id="cs_test_1",
+    pi="pi_test_1",
+    payment_status="paid",
+    amount_total=None,
+) -> dict:
     return {
         "type": type_,
         "data": {
@@ -81,7 +87,8 @@ async def test_completed_payment_marks_order_paid_and_records_payment(
     assert payment.external_payment_id == "pi_test_1"
     assert payment.amount == Decimal(order["total_amount"])
     assert sorted(item.price_at_payment for item in payment.items) == [
-        Decimal("7.00"), Decimal("9.99"),
+        Decimal("7.00"),
+        Decimal("9.99"),
     ]
     assert len(sent_emails) == 1
     assert "user@example.com" in str(sent_emails[0])
@@ -200,8 +207,13 @@ async def test_expired_session_of_paid_order_is_ignored(
 
     await send(
         client,
-        event("checkout.session.expired", order["id"], session_id="cs_old", pi=None,
-              payment_status="unpaid"),
+        event(
+            "checkout.session.expired",
+            order["id"],
+            session_id="cs_old",
+            pi=None,
+            payment_status="unpaid",
+        ),
     )
 
     payments = await payments_of(session_maker, order["id"])

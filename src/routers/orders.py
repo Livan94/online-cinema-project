@@ -67,6 +67,7 @@ async def get_order(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> OrderResponse:
+    """Returns the order with its movies and their prices at order time."""
     order = await service.get_own_order(db, user, order_id)
     [response] = await service.build_order_responses(db, [order])
     return response

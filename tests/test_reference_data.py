@@ -9,7 +9,9 @@ def url(resource: str) -> str:
 
 @pytest.mark.parametrize("resource", RESOURCES)
 async def test_moderator_creates_and_lists_items(client, moderator_headers, resource):
-    response = await client.post(url(resource), json={"name": "  Drama  "}, headers=moderator_headers)
+    response = await client.post(
+        url(resource), json={"name": "  Drama  "}, headers=moderator_headers
+    )
     assert response.status_code == 201
     assert response.json()["name"] == "Drama"
 
@@ -33,7 +35,9 @@ async def test_blank_name_returns_422(client, moderator_headers, resource):
 
 @pytest.mark.parametrize("resource", RESOURCES)
 async def test_rename_item(client, moderator_headers, resource):
-    created = (await client.post(url(resource), json={"name": "Old"}, headers=moderator_headers)).json()
+    created = (
+        await client.post(url(resource), json={"name": "Old"}, headers=moderator_headers)
+    ).json()
 
     response = await client.put(
         f"{url(resource)}/{created['id']}", json={"name": "New"}, headers=moderator_headers
@@ -45,13 +49,17 @@ async def test_rename_item(client, moderator_headers, resource):
 
 @pytest.mark.parametrize("resource", RESOURCES)
 async def test_rename_unknown_item_returns_404(client, moderator_headers, resource):
-    response = await client.put(f"{url(resource)}/999", json={"name": "X"}, headers=moderator_headers)
+    response = await client.put(
+        f"{url(resource)}/999", json={"name": "X"}, headers=moderator_headers
+    )
     assert response.status_code == 404
 
 
 @pytest.mark.parametrize("resource", RESOURCES)
 async def test_delete_item(client, moderator_headers, resource):
-    created = (await client.post(url(resource), json={"name": "Temp"}, headers=moderator_headers)).json()
+    created = (
+        await client.post(url(resource), json={"name": "Temp"}, headers=moderator_headers)
+    ).json()
 
     response = await client.delete(f"{url(resource)}/{created['id']}", headers=moderator_headers)
 

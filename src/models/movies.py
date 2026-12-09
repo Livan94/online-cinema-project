@@ -1,7 +1,17 @@
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, Float, ForeignKey, Numeric, String, Table, Text, UniqueConstraint, Uuid
+from sqlalchemy import (
+    Column,
+    Float,
+    ForeignKey,
+    Numeric,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -89,9 +99,7 @@ class Movie(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
     certification_id: Mapped[int] = mapped_column(ForeignKey("certifications.id"))
 
-    certification: Mapped[Certification] = relationship(
-        back_populates="movies", lazy="selectin"
-    )
+    certification: Mapped[Certification] = relationship(back_populates="movies", lazy="selectin")
     genres: Mapped[list[Genre]] = relationship(
         secondary=movie_genres, back_populates="movies", lazy="selectin"
     )

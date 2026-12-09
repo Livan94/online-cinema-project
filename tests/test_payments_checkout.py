@@ -130,9 +130,7 @@ async def test_zero_total_cannot_be_paid(client, movie_ids, user_headers, modera
     assert response.status_code == 400
 
 
-async def test_payment_provider_error_returns_502(
-    client, movie_ids, user_headers, payment_gateway
-):
+async def test_payment_provider_error_returns_502(client, movie_ids, user_headers, payment_gateway):
     order = await pending_order(client, user_headers, movie_ids["Inception"])
     payment_gateway.error = PaymentGatewayError("boom")
 

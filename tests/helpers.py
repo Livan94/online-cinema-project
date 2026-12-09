@@ -51,8 +51,13 @@ async def insert_order(
 
 
 async def insert_payment(
-    session_maker, user_id, order_id, status=PaymentStatus.SUCCESSFUL,
-    created_at=None, external_id=None, with_items=True,
+    session_maker,
+    user_id,
+    order_id,
+    status=PaymentStatus.SUCCESSFUL,
+    created_at=None,
+    external_id=None,
+    with_items=True,
 ) -> int:
     async with session_maker() as session:
         order = await session.get(Order, order_id)

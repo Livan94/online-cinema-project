@@ -35,8 +35,17 @@ class MovieCreate(BaseModel):
 
 
 NON_NULLABLE_FIELDS = {
-    "name", "year", "time", "imdb", "votes", "description", "price",
-    "certification_id", "genre_ids", "director_ids", "star_ids",
+    "name",
+    "year",
+    "time",
+    "imdb",
+    "votes",
+    "description",
+    "price",
+    "certification_id",
+    "genre_ids",
+    "director_ids",
+    "star_ids",
 }
 
 

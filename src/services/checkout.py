@@ -45,7 +45,9 @@ async def prepare_order_for_payment(db: AsyncSession, user: User, order_id: int)
 
     purchased = set(
         await db.scalars(
-            paid_movie_ids(user.id).where(OrderItem.movie_id.in_([item.movie_id for item, _, _ in rows]))
+            paid_movie_ids(user.id).where(
+                OrderItem.movie_id.in_([item.movie_id for item, _, _ in rows])
+            )
         )
     )
     if purchased:

@@ -8,6 +8,7 @@ from src.config import settings
 
 EmailSender = Callable[[str, str, str], Awaitable[None] | None]
 
+
 async def send_email(to: str, subject: str, body: str) -> None:
     message = EmailMessage()
     message["From"] = settings.EMAIL_FROM
@@ -25,6 +26,7 @@ def build_activation_email(token: str) -> tuple[str, str]:
         "Send it to POST /api/v1/accounts/activate within 24 hours."
     )
     return subject, body
+
 
 def build_password_reset_email(token: str) -> tuple[str, str]:
     subject = "Reset your Online Cinema password"
@@ -56,4 +58,3 @@ def build_payment_confirmation_email(
         f"Total: {total} {currency.upper()}"
     )
     return subject, body
-

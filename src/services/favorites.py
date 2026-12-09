@@ -11,9 +11,7 @@ from src.services.interactions import ensure_movie_exists
 async def add_favorite(db: AsyncSession, user: User, movie_id: int) -> None:
     await ensure_movie_exists(db, movie_id)
     await db.execute(
-        pg_insert(Favorite)
-        .values(user_id=user.id, movie_id=movie_id)
-        .on_conflict_do_nothing()
+        pg_insert(Favorite).values(user_id=user.id, movie_id=movie_id).on_conflict_do_nothing()
     )
     await db.commit()
 

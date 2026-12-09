@@ -41,11 +41,11 @@ class RefundResult:
 
 def parse_event(data: dict) -> WebhookEvent:
     obj = data.get("data", {}).get("object", {})
-    raw_order_id = (obj.get("metadata") or {}).get("order_id")
+    raw_order_id = str((obj.get("metadata") or {}).get("order_id", ""))
     return WebhookEvent(
         type=data.get("type", ""),
         session_id=obj.get("id"),
-        order_id=int(raw_order_id) if str(raw_order_id).isdigit() else None,
+        order_id=int(raw_order_id) if raw_order_id.isdigit() else None,
         payment_intent_id=obj.get("payment_intent"),
         paid=obj.get("payment_status") == "paid",
         amount_total=obj.get("amount_total"),
@@ -109,6 +109,8 @@ class StripeGateway:
             )
         except stripe.StripeError as exc:
             raise PaymentGatewayError(str(exc)) from exc
+        if session.url is None:
+            raise PaymentGatewayError("Stripe returned a checkout session without a URL")
         return CheckoutSession(id=session.id, url=session.url)
 
     def parse_webhook(self, payload: bytes, signature: str) -> WebhookEvent:
@@ -120,9 +122,7 @@ class StripeGateway:
             raise PaymentGatewayError("Invalid webhook signature") from exc
         return parse_event(json.loads(payload))
 
-    async def refund_payment(
-        self, *, payment_intent_id: str, idempotency_key: str
-    ) -> RefundResult:
+    async def refund_payment(self, *, payment_intent_id: str, idempotency_key: str) -> RefundResult:
         try:
             refund = await self._client.v1.refunds.create_async(
                 params={"payment_intent": payment_intent_id},

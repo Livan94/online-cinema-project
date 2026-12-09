@@ -30,14 +30,14 @@ class RatingSummary(BaseModel):
     my_score: int | None = None
 
 
-CommentText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+CommentText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
 
 
 class CommentCreate(BaseModel):
     text: CommentText
-    parent_id: int | None = Field(
-        default=None, description="Id of a top-level comment to reply to"
-    )
+    parent_id: int | None = Field(default=None, description="Id of a top-level comment to reply to")
 
 
 class CommentResponse(BaseModel):

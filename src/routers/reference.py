@@ -12,7 +12,9 @@ from src.services.db_utils import commit_or_conflict
 ReferenceModel = type[Genre] | type[Star] | type[Director] | type[Certification]
 
 
-def create_reference_router(model: ReferenceModel, *, prefix: str, tag: str, label: str) -> APIRouter:
+def create_reference_router(
+    model: ReferenceModel, *, prefix: str, tag: str, label: str
+) -> APIRouter:
     router = APIRouter(prefix=prefix, tags=[tag])
     moderator_only = [Depends(require_role(UserGroupEnum.MODERATOR))]
     exists_detail = f"A {label} with this name already exists"
@@ -34,6 +36,7 @@ def create_reference_router(model: ReferenceModel, *, prefix: str, tag: str, lab
         status_code=status.HTTP_201_CREATED,
         dependencies=moderator_only,
         summary=f"Create a {label} (moderator)",
+        description=f"Adds a {label}; names must be unique.",
         responses={409: {"description": "Name already exists"}},
     )
     async def create_item(data: NamedPayload, db: AsyncSession = Depends(get_db)):
@@ -47,6 +50,7 @@ def create_reference_router(model: ReferenceModel, *, prefix: str, tag: str, lab
         response_model=NamedResponse,
         dependencies=moderator_only,
         summary=f"Rename a {label} (moderator)",
+        description=f"Changes the name of a {label}.",
         responses={404: {"description": "Not found"}, 409: {"description": "Name already exists"}},
     )
     async def update_item(item_id: int, data: NamedPayload, db: AsyncSession = Depends(get_db)):
@@ -60,6 +64,7 @@ def create_reference_router(model: ReferenceModel, *, prefix: str, tag: str, lab
         status_code=status.HTTP_204_NO_CONTENT,
         dependencies=moderator_only,
         summary=f"Delete a {label} (moderator)",
+        description=f"Deletes a {label} that no movie uses.",
         responses={
             404: {"description": "Not found"},
             409: {"description": "Item is in use and cannot be deleted"},
