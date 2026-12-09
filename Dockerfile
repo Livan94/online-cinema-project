@@ -10,7 +10,8 @@ WORKDIR /app
 RUN pip install --no-cache-dir "poetry>=2,<3"
 
 COPY pyproject.toml poetry.lock ./
-RUN poetry install --no-root
+ARG POETRY_INSTALL_ARGS=""
+RUN poetry install --no-root ${POETRY_INSTALL_ARGS}
 
 COPY . .
 
