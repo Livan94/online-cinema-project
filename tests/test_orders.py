@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -118,6 +119,18 @@ async def test_second_pending_order_with_same_movies_returns_409(
 
     assert response.status_code == 409
     assert "Inception" in response.json()["detail"]
+    async with session_maker() as session:
+        assert await session.scalar(select(func.count()).select_from(Order)) == 1
+
+
+async def test_concurrent_orders_create_only_one_pending_order(
+    client, movie_ids, user_headers, session_maker
+):
+    await add_to_cart(client, user_headers, movie_ids["Inception"])
+
+    responses = await asyncio.gather(*(place_order(client, user_headers) for _ in range(5)))
+
+    assert sorted(response.status_code for response in responses) == [201, 409, 409, 409, 409]
     async with session_maker() as session:
         assert await session.scalar(select(func.count()).select_from(Order)) == 1
 
