@@ -9,14 +9,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.config import settings
 from src.database import get_db
 from src.models import User, UserGroupEnum
 from src.security.jwt import InvalidTokenError, decode_token
 from src.security.passwords import verify_password
 from src.services.email import EmailSender
-from src.tasks.email import queue_email
-from src.config import settings
 from src.services.payment_gateway import PaymentGateway, StripeGateway
+from src.tasks.email import queue_email
 
 bearer_scheme = HTTPBearer()
 basic_scheme = HTTPBasic(auto_error=False)

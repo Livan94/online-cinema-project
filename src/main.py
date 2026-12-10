@@ -1,3 +1,6 @@
+import tomllib
+from pathlib import Path
+
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +33,14 @@ from src.routers.reference import (
 
 API_V1_PREFIX = "/api/v1"
 
+PYPROJECT_PATH = Path(__file__).resolve().parent.parent / "pyproject.toml"
+
+
+def get_project_version() -> str:
+    with PYPROJECT_PATH.open("rb") as file:
+        return str(tomllib.load(file)["project"]["version"])
+
+
 ROUTERS = (
     accounts_router,
     auth_router,
@@ -55,7 +66,7 @@ ROUTERS = (
 
 app = FastAPI(
     title="Online Cinema API",
-    version="0.1.0",
+    version=get_project_version(),
     description=API_DESCRIPTION,
     openapi_tags=OPENAPI_TAGS,
     docs_url=None,

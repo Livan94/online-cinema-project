@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
-from email.message import EmailMessage
 from decimal import Decimal
+from email.message import EmailMessage
 
 import aiosmtplib
 

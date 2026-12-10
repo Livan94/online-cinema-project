@@ -8,16 +8,16 @@ from src.models.accounts import (
     UserGroupEnum,
     UserProfile,
 )
-from src.models.movies import Certification, Director, Genre, Movie, Star
+from src.models.cart import Cart, CartItem
 from src.models.interactions import (
     Comment,
+    CommentLike,
+    Favorite,
     MovieRating,
     MovieReaction,
-    Favorite,
-    CommentLike,
 )
+from src.models.movies import Certification, Director, Genre, Movie, Star
 from src.models.notifications import Notification, NotificationType
-from src.models.cart import Cart, CartItem
 from src.models.orders import Order, OrderItem, OrderStatus
 from src.models.payments import Payment, PaymentItem, PaymentStatus
 
