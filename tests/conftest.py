@@ -1,31 +1,36 @@
-import pytest
 import json
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
 from decimal import Decimal
+
+import pytest
+from httpx import ASGITransport, AsyncClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from src.config import settings
 from src.database import Base, get_db
 from src.dependencies import get_email_sender, get_payment_gateway
 from src.main import app
 from src.models import (
-    UserGroup,
-    UserGroupEnum,
-    User,
     Certification,
     Director,
     Genre,
     Movie,
     Star,
+    User,
+    UserGroup,
+    UserGroupEnum,
 )
-from src.security.passwords import hash_password
 from src.security import passwords
-from src.services.payment_gateway import CheckoutSession, PaymentGatewayError, RefundResult
-from src.services.payment_gateway import parse_event
+from src.security.passwords import hash_password
+from src.services.payment_gateway import (
+    CheckoutSession,
+    PaymentGatewayError,
+    RefundResult,
+    parse_event,
+)
 
 TEST_DB_NAME = f"{settings.POSTGRES_DB}_test"
 

@@ -59,6 +59,8 @@ async def build_order_responses(db: AsyncSession, orders: list[Order]) -> list[O
 
 
 async def create_order_from_cart(db: AsyncSession, user: User) -> tuple[Order, list[ExcludedMovie]]:
+    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+
     cart_rows = (
         await db.execute(
             select(Movie.id, Movie.name, Movie.price)
