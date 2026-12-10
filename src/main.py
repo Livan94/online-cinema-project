@@ -40,6 +40,7 @@ def get_project_version() -> str:
     with PYPROJECT_PATH.open("rb") as file:
         return str(tomllib.load(file)["project"]["version"])
 
+
 ROUTERS = (
     accounts_router,
     auth_router,

@@ -1,17 +1,17 @@
 from fastapi import HTTPException, status
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import (
+    CartItem,
     Certification,
     Director,
     Genre,
     Movie,
-    Star,
-    CartItem,
     Order,
     OrderItem,
     OrderStatus,
+    Star,
 )
 from src.schemas.movies import MovieCreate, MovieUpdate
 from src.services.db_utils import commit_or_conflict
