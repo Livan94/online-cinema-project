@@ -51,6 +51,43 @@ def _amount(event: WebhookEvent, fallback: Decimal) -> Decimal:
     return (Decimal(event.amount_total) / 100).quantize(Decimal("0.01"))
 
 
+async def _reject_amount_mismatch(
+    db: AsyncSession,
+    gateway: PaymentGateway,
+    order: Order,
+    event: WebhookEvent,
+    amount: Decimal,
+) -> None:
+    payment_intent_id = event.payment_intent_id
+    assert payment_intent_id is not None
+    order_id, user_id, expected = order.id, order.user_id, order.total_amount
+    logger.error(
+        "Order %s expected %s but received %s (payment %s); refunding, order stays pending",
+        order_id,
+        expected,
+        amount,
+        payment_intent_id,
+    )
+    await db.rollback()
+    await gateway.refund_payment(
+        payment_intent_id=payment_intent_id,
+        idempotency_key=f"amount-mismatch-{payment_intent_id}",
+    )
+    db.add(
+        Payment(
+            user_id=user_id,
+            order_id=order_id,
+            status=PaymentStatus.REFUNDED,
+            amount=amount,
+            external_payment_id=payment_intent_id,
+        )
+    )
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+
+
 async def handle_checkout_completed(
     db: AsyncSession, event: WebhookEvent, gateway: PaymentGateway
 ) -> PaidOrder | None:
@@ -75,6 +112,11 @@ async def handle_checkout_completed(
         )
         return None
 
+    amount = _amount(event, order.total_amount)
+    if amount != order.total_amount:
+        await _reject_amount_mismatch(db, gateway, order, event, amount)
+        return None
+
     rows = (
         await db.execute(
             select(OrderItem, Movie.name)
@@ -83,11 +125,6 @@ async def handle_checkout_completed(
             .order_by(OrderItem.id)
         )
     ).all()
-    amount = _amount(event, order.total_amount)
-    if amount != order.total_amount:
-        logger.warning(
-            "Order %s total %s differs from paid %s", order.id, order.total_amount, amount
-        )
 
     payment = Payment(
         user_id=order.user_id,
